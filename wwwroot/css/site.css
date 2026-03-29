@@ -1,22 +1,22 @@
-/* Nytrova — navy foundation, purple identity, gold highlight (sparingly) */
+/* Nytrova — editorial day-glow redesign */
 :root {
-  --nytrova-navy-900: #0b1220;
-  --nytrova-navy-800: #1b214a;
-  --nytrova-purple-600: #7c3aed;
-  --nytrova-purple-400: #b388ff;
-  --nytrova-gold-500: #f4c542;
-  --nytrova-gold-600: #d4a373;
-  --nytrova-text: #f8fafc;
-  --nytrova-muted: #d7dcea;
+  --nytrova-navy-900: #0d1732;
+  --nytrova-navy-800: #1a2761;
+  --nytrova-purple-600: #2f7cf2;
+  --nytrova-purple-400: #86b8ff;
+  --nytrova-gold-500: #ff7a5c;
+  --nytrova-gold-600: #ff5f7b;
+  --nytrova-text: #f7fbff;
+  --nytrova-muted: #d7e3fb;
 
   /* Semantic (maps primitives → UI) */
   --dc-navy: var(--nytrova-navy-900);
   --dc-navy-mid: var(--nytrova-navy-800);
   /* Page: soft, warm light fields — navy stays in hero / nav / footer */
-  --dc-bg: #f3f1ef;
-  --dc-bg-elevated: #fcfaf8;
-  --dc-bg-band: color-mix(in srgb, white 92%, var(--nytrova-gold-600) 8%);
-  --dc-ink: color-mix(in srgb, var(--nytrova-navy-900) 90%, #3a3540);
+  --dc-bg: #f5f8ff;
+  --dc-bg-elevated: #fcfdff;
+  --dc-bg-band: color-mix(in srgb, white 92%, var(--nytrova-purple-400) 8%);
+  --dc-ink: color-mix(in srgb, var(--nytrova-navy-900) 91%, #312f42);
   --dc-heading: color-mix(in srgb, var(--nytrova-navy-900) 94%, var(--nytrova-purple-600));
   --dc-ink-muted: color-mix(in srgb, var(--nytrova-navy-800) 36%, #5c6570);
   --dc-ink-soft: color-mix(in srgb, var(--nytrova-navy-800) 26%, #6e7680);
@@ -32,8 +32,8 @@
   --dc-accent-warm: var(--nytrova-gold-600);
   --dc-glow: color-mix(in srgb, var(--nytrova-purple-600) 22%, transparent);
   --dc-glow-gold: color-mix(in srgb, var(--nytrova-gold-500) 14%, transparent);
-  --dc-shadow: 0 18px 48px color-mix(in srgb, var(--nytrova-navy-900) 11%, transparent);
-  --dc-shadow-sm: 0 10px 28px color-mix(in srgb, var(--nytrova-navy-900) 7%, transparent);
+  --dc-shadow: 0 18px 48px color-mix(in srgb, var(--nytrova-navy-900) 13%, transparent);
+  --dc-shadow-sm: 0 10px 28px color-mix(in srgb, var(--nytrova-navy-900) 9%, transparent);
   --dc-ease-out: cubic-bezier(0.2, 0.9, 0.2, 1);
   --dc-t-fast: 160ms;
   --dc-t-med: 190ms;
@@ -45,12 +45,12 @@
     0 1px 0 color-mix(in srgb, var(--nytrova-gold-500) 12%, transparent) inset,
     0 10px 24px color-mix(in srgb, var(--nytrova-navy-900) 6%, transparent),
     0 22px 54px color-mix(in srgb, var(--nytrova-purple-600) 9%, transparent);
-  --dc-radius: 18px;
+  --dc-radius: 20px;
   --dc-radius-sm: 12px;
-  --dc-max: 1180px;
-  --font-sans: "Inter", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-  --font-display: "Fraunces", ui-serif, Georgia, "Times New Roman", serif;
-  --font-brand: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --dc-max: 1200px;
+  --font-sans: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Sora", "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-brand: "Sora", "Manrope", "Segoe UI", system-ui, sans-serif;
 }
 
 *,
@@ -67,13 +67,16 @@ body {
   margin: 0;
   color: var(--dc-ink);
   background:
-    radial-gradient(980px 500px at 10% -6%, color-mix(in srgb, var(--nytrova-purple-600) 5%, transparent), transparent 58%),
-    radial-gradient(820px 440px at 92% 4%, color-mix(in srgb, var(--nytrova-navy-800) 6%, transparent), transparent 52%),
-    radial-gradient(700px 380px at 50% 108%, color-mix(in srgb, var(--nytrova-gold-600) 3.5%, transparent), transparent 55%),
+    radial-gradient(980px 500px at 10% -6%, color-mix(in srgb, var(--nytrova-purple-600) 9%, transparent), transparent 58%),
+    radial-gradient(820px 440px at 92% 4%, color-mix(in srgb, var(--nytrova-navy-800) 8%, transparent), transparent 52%),
+    radial-gradient(700px 380px at 50% 108%, color-mix(in srgb, var(--nytrova-gold-600) 7%, transparent), transparent 55%),
+    linear-gradient(180deg, color-mix(in srgb, #fafdff 96%, var(--nytrova-purple-400) 4%) 0%, #f5f8ff 58%, #f8f3ff 100%),
     var(--dc-bg);
   font-family: var(--font-sans);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
 }
 
 img {
@@ -135,11 +138,11 @@ a {
 }
 
 .dc-kicker {
-  letter-spacing: 0.12em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--nytrova-purple-600);
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--nytrova-purple-600) 78%, var(--nytrova-navy-900));
   padding-bottom: 6px;
   background: linear-gradient(
     90deg,
@@ -153,31 +156,32 @@ a {
 
 .dc-h1 {
   font-family: var(--font-display);
-  font-size: clamp(2.2rem, 4vw, 3.4rem);
-  line-height: 1.08;
+  font-size: clamp(2.2rem, 4vw, 3.6rem);
+  line-height: 1.16;
   margin: 0 0 12px;
   color: var(--dc-heading);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.022em;
 }
 
 .dc-h2 {
   font-family: var(--font-display);
   font-size: clamp(1.6rem, 2.6vw, 2.2rem);
-  line-height: 1.15;
+  line-height: 1.2;
   margin: 0 0 10px;
   color: var(--dc-heading);
-  font-weight: 600;
-  letter-spacing: -0.018em;
+  font-weight: 700;
+  letter-spacing: -0.016em;
 }
 
 .dc-h3 {
   font-family: var(--font-display);
   font-size: 1.25rem;
+  line-height: 1.25;
   margin: 0 0 8px;
   color: var(--dc-heading);
-  font-weight: 600;
-  letter-spacing: -0.012em;
+  font-weight: 700;
+  letter-spacing: -0.008em;
 }
 
 .dc-lead {
@@ -196,6 +200,173 @@ a {
 
 .dc-section-compact-sm {
   padding: clamp(40px, 7vw, 64px) 0;
+}
+
+.dc-page-hero {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--nytrova-navy-900) 12%, transparent);
+  border-radius: calc(var(--dc-radius) + 6px);
+  padding: clamp(22px, 4vw, 34px);
+  background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--nytrova-purple-600) 10%, transparent), transparent 52%),
+    radial-gradient(110% 120% at 100% 0%, color-mix(in srgb, var(--nytrova-gold-600) 10%, transparent), transparent 50%),
+    linear-gradient(160deg, color-mix(in srgb, white 98%, var(--nytrova-purple-600) 2%), color-mix(in srgb, white 96%, var(--nytrova-navy-800) 4%));
+  box-shadow: 0 1px 0 color-mix(in srgb, white 86%, transparent) inset,
+    0 14px 44px color-mix(in srgb, var(--nytrova-purple-600) 12%, transparent);
+}
+
+.dc-page-hero .dc-lead {
+  max-width: 54ch;
+}
+
+.dc-page-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.dc-page-hero-stats {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dc-hero-stage {
+  position: relative;
+}
+
+.dc-hero-float-card {
+  position: absolute;
+  z-index: 3;
+  min-width: 180px;
+  max-width: 230px;
+  border-radius: 14px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--nytrova-navy-900) 12%, transparent);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, white 95%, var(--nytrova-purple-600) 5%),
+    color-mix(in srgb, white 97%, var(--nytrova-navy-800) 3%)
+  );
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--nytrova-purple-600) 17%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.dc-hero-float-card--one {
+  left: -10px;
+  bottom: 18px;
+}
+
+.dc-hero-float-card--two {
+  right: -8px;
+  top: 18px;
+}
+
+@media (max-width: 980px) {
+  .dc-hero-float-card {
+    position: static;
+    margin-top: 10px;
+    max-width: none;
+  }
+}
+
+.dc-metrics-strip {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dc-metric-card {
+  border-radius: 16px;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--nytrova-navy-900) 11%, transparent);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, white 97%, var(--nytrova-purple-600) 3%),
+    color-mix(in srgb, white 98.5%, var(--nytrova-navy-800) 1.5%)
+  );
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--nytrova-navy-900) 8%, transparent);
+}
+
+.dc-metric-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.8vw, 1.95rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--dc-heading);
+  font-weight: 700;
+}
+
+.dc-metric-label {
+  margin-top: 6px;
+  font-size: 0.86rem;
+  color: var(--dc-ink-muted);
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 980px) {
+  .dc-metrics-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dc-page-surface {
+  border: 1px solid color-mix(in srgb, var(--nytrova-navy-900) 11%, transparent);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, white 97%, var(--nytrova-purple-600) 3%),
+    color-mix(in srgb, white 98.5%, var(--nytrova-navy-800) 1.5%)
+  );
+  border-radius: var(--dc-radius);
+  box-shadow: var(--dc-shadow-card);
+}
+
+.dc-badge-soft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--nytrova-navy-900) 85%, var(--nytrova-purple-600));
+  border: 1px solid color-mix(in srgb, var(--nytrova-purple-600) 24%, transparent);
+  background: color-mix(in srgb, white 88%, var(--nytrova-purple-600) 12%);
+}
+
+.dc-auth-shell {
+  position: relative;
+  max-width: 620px;
+  margin-inline: auto;
+}
+
+.dc-auth-shell::before {
+  content: "";
+  position: absolute;
+  inset: -20px -28px auto -28px;
+  height: 160px;
+  border-radius: calc(var(--dc-radius) + 14px);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--nytrova-purple-600) 16%, transparent) 0%,
+    color-mix(in srgb, var(--nytrova-gold-600) 16%, transparent) 100%
+  );
+  filter: blur(10px);
+  opacity: 0.7;
+  z-index: -1;
+}
+
+.dc-auth-card {
+  margin-top: 16px;
+  border: 1px solid color-mix(in srgb, var(--nytrova-purple-600) 20%, var(--dc-line));
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, white 96%, var(--nytrova-purple-600) 4%),
+    color-mix(in srgb, white 98%, var(--nytrova-navy-800) 2%)
+  );
 }
 
 .dc-section-band {
@@ -262,7 +433,7 @@ a {
 
 .dc-dashboard-hero-title {
   margin: 0 0 6px;
-  line-height: 1.06;
+  line-height: 1.14;
 }
 
 .dc-dashboard-hero-lead {
@@ -408,7 +579,7 @@ a {
   color: var(--dc-heading);
   margin: 0;
   letter-spacing: -0.024em;
-  line-height: 1.18;
+  line-height: 1.24;
 }
 
 .dc-dash-section-sub {
@@ -425,7 +596,7 @@ a {
   color: var(--dc-heading);
   margin: 10px 0 6px;
   letter-spacing: -0.015em;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 .dc-dash-card-stack {
@@ -457,7 +628,7 @@ a {
   color: var(--dc-heading);
   margin: 0 0 8px;
   letter-spacing: -0.02em;
-  line-height: 1.22;
+  line-height: 1.28;
 }
 
 .dc-dash-out-card__meta {
@@ -588,10 +759,10 @@ a {
 .dc-card {
   background: linear-gradient(
     165deg,
-    color-mix(in srgb, white 97.6%, var(--nytrova-gold-600) 2.4%) 0%,
-    color-mix(in srgb, white 99%, var(--nytrova-navy-900) 1%) 100%
+    color-mix(in srgb, white 96.8%, var(--nytrova-purple-400) 3.2%) 0%,
+    color-mix(in srgb, white 98.8%, var(--nytrova-navy-900) 1.2%) 100%
   );
-  border: 1px solid color-mix(in srgb, var(--nytrova-navy-900) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nytrova-navy-900) 12%, transparent);
   border-radius: var(--dc-radius);
   box-shadow: var(--dc-shadow-card);
   overflow: hidden;
@@ -633,6 +804,100 @@ a {
   background: linear-gradient(145deg, color-mix(in srgb, var(--nytrova-navy-800) 8%, #e8eaf0), #dfe3eb);
 }
 
+.dc-plan-card {
+  position: relative;
+}
+
+.dc-plan-card-topline {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.dc-plan-card-topline .dc-pill {
+  background: color-mix(in srgb, var(--nytrova-navy-900) 60%, transparent);
+  border-color: color-mix(in srgb, white 26%, transparent);
+  color: var(--nytrova-text);
+}
+
+.dc-plan-card-fallback {
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  color: color-mix(in srgb, var(--nytrova-navy-900) 65%, #58607a);
+  background:
+    radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--nytrova-purple-600) 14%, transparent), transparent 50%),
+    radial-gradient(circle at 80% 80%, color-mix(in srgb, var(--nytrova-gold-600) 14%, transparent), transparent 50%),
+    linear-gradient(145deg, color-mix(in srgb, var(--nytrova-navy-800) 7%, #ebf1ff), #e6edf8);
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.dc-plan-card-fallback-dot {
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--nytrova-navy-900) 12%, transparent);
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--nytrova-purple-600) 20%, transparent),
+    color-mix(in srgb, var(--nytrova-gold-600) 22%, transparent)
+  );
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--nytrova-purple-600) 18%, transparent);
+}
+
+.dc-plan-badge--tonight {
+  background: color-mix(in srgb, #1e293b 82%, #0f172a) !important;
+  border-color: color-mix(in srgb, #cbd5e1 24%, transparent) !important;
+  color: #f8fafc !important;
+}
+
+.dc-plan-badge--starting-soon {
+  background: color-mix(in srgb, #f59e0b 34%, white) !important;
+  border-color: color-mix(in srgb, #b45309 28%, transparent) !important;
+  color: #7c2d12 !important;
+}
+
+.dc-plan-badge--trending {
+  background: color-mix(in srgb, #2563eb 28%, white) !important;
+  border-color: color-mix(in srgb, #1d4ed8 35%, transparent) !important;
+  color: #1e3a8a !important;
+}
+
+.dc-plan-badge--popular {
+  background: color-mix(in srgb, #ec4899 24%, white) !important;
+  border-color: color-mix(in srgb, #be185d 30%, transparent) !important;
+  color: #831843 !important;
+}
+
+.dc-plan-badge--new {
+  background: color-mix(in srgb, #10b981 22%, white) !important;
+  border-color: color-mix(in srgb, #0f766e 26%, transparent) !important;
+  color: #115e59 !important;
+}
+
+.dc-how-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 980px) {
+  .dc-how-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .dc-card-media .dc-card-media-frame img {
   width: 100%;
   height: 100%;
@@ -654,6 +919,7 @@ a {
   background: color-mix(in srgb, white 88%, var(--nytrova-gold-600) 12%);
   font-size: 0.85rem;
   color: var(--dc-ink-muted);
+  line-height: 1.2;
   transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -667,10 +933,10 @@ a {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  border-radius: 999px;
+  border-radius: 14px;
   padding: 0.7rem 1.35rem;
   min-height: 2.75rem;
-  font-weight: 700;
+  font-weight: 800;
   border: 1px solid transparent;
   cursor: pointer;
   transition: transform var(--dc-t-fast) var(--dc-ease-out), box-shadow var(--dc-t-med) var(--dc-ease-out),
@@ -679,6 +945,7 @@ a {
   font-family: var(--font-sans);
   font-size: 0.97rem;
   letter-spacing: 0.01em;
+  line-height: 1.22;
 }
 
 .dc-btn:focus-visible {
@@ -693,15 +960,14 @@ a {
 .dc-btn-primary,
 .dc-btn.btn-primary-brand {
   background: linear-gradient(
-    155deg,
-    var(--dc-brand) 0%,
-    var(--dc-brand-2) 52%,
-    color-mix(in srgb, var(--nytrova-navy-900) 22%, var(--dc-brand-2)) 100%
+    135deg,
+    color-mix(in srgb, var(--nytrova-purple-600) 82%, #15b6ff) 0%,
+    color-mix(in srgb, var(--nytrova-purple-600) 72%, var(--nytrova-gold-600)) 100%
   );
   color: var(--nytrova-text);
   border-color: color-mix(in srgb, var(--nytrova-navy-900) 25%, transparent);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--nytrova-gold-500) 35%, transparent) inset,
-    0 10px 26px color-mix(in srgb, var(--nytrova-purple-600) 28%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, white 40%, transparent) inset,
+    0 10px 26px color-mix(in srgb, var(--nytrova-purple-600) 32%, transparent);
 }
 
 .dc-btn-primary:hover,
@@ -725,7 +991,7 @@ a {
 
 .dc-btn-secondary,
 .dc-btn.btn-secondary-brand {
-  background: linear-gradient(180deg, color-mix(in srgb, white 96%, var(--nytrova-purple-600) 4%), rgba(255, 255, 255, 0.92));
+  background: linear-gradient(180deg, color-mix(in srgb, white 95%, var(--nytrova-purple-600) 5%), rgba(255, 255, 255, 0.94));
   border-color: var(--dc-line-strong);
   color: var(--dc-ink);
   box-shadow: 0 1px 0 color-mix(in srgb, white 92%, transparent) inset;
@@ -1079,13 +1345,14 @@ a {
   position: sticky;
   top: 0;
   z-index: 50;
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(12px);
   background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--nytrova-navy-900) 98%, transparent) 0%,
-    color-mix(in srgb, var(--nytrova-navy-800) 42%, var(--nytrova-navy-900)) 100%
+    110deg,
+    color-mix(in srgb, var(--nytrova-navy-900) 95%, #0f1335) 0%,
+    color-mix(in srgb, var(--nytrova-navy-800) 88%, #101f4d) 48%,
+    color-mix(in srgb, var(--nytrova-purple-600) 24%, var(--nytrova-navy-900)) 100%
   );
-  border-bottom: 1px solid color-mix(in srgb, var(--nytrova-muted) 14%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--nytrova-muted) 18%, transparent);
 }
 
 .dc-topbar-inner {
@@ -1283,7 +1550,7 @@ a {
 .dc-nav {
   display: flex;
   align-items: center;
-  gap: clamp(4px, 1.2vw, 8px) clamp(2px, 1vw, 6px);
+  gap: clamp(4px, 1.2vw, 8px) clamp(3px, 1.1vw, 8px);
   flex-wrap: wrap;
   justify-content: flex-end;
   flex: 1;
@@ -1292,16 +1559,16 @@ a {
 
 .dc-nav a {
   color: color-mix(in srgb, var(--nytrova-muted) 90%, var(--nytrova-navy-900));
-  font-weight: 600;
+  font-weight: 700;
   font-size: clamp(0.82rem, 2.2vw, 0.92rem);
   padding: clamp(7px, 1.5vw, 9px) clamp(9px, 2vw, 12px);
-  border-radius: 11px;
+  border-radius: 10px;
   white-space: nowrap;
   transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dc-nav a:hover {
-  background: color-mix(in srgb, var(--nytrova-purple-600) 22%, transparent);
+  background: color-mix(in srgb, var(--nytrova-purple-600) 28%, transparent);
   color: var(--nytrova-text);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nytrova-gold-500) 32%, transparent);
 }
@@ -1310,6 +1577,44 @@ a {
   outline: 2px solid color-mix(in srgb, var(--nytrova-gold-500) 45%, var(--nytrova-purple-400));
   outline-offset: 3px;
   border-radius: 12px;
+}
+
+.dc-nav .dc-nav-cta,
+.dc-nav a.dc-nav-cta {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--nytrova-purple-600) 84%, #1db3ff) 0%,
+    color-mix(in srgb, var(--nytrova-purple-600) 70%, var(--nytrova-gold-600)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--nytrova-navy-900) 30%, transparent);
+  color: var(--nytrova-text);
+  box-shadow: 0 1px 0 color-mix(in srgb, white 34%, transparent) inset,
+    0 10px 24px color-mix(in srgb, var(--nytrova-purple-600) 34%, transparent);
+}
+
+.dc-nav .dc-nav-cta:hover,
+.dc-nav a.dc-nav-cta:hover {
+  color: var(--nytrova-text);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--nytrova-purple-600) 78%, #25b9ff) 0%,
+    color-mix(in srgb, var(--nytrova-purple-600) 64%, var(--nytrova-gold-600)) 100%
+  );
+  box-shadow: 0 1px 0 color-mix(in srgb, white 36%, transparent) inset,
+    0 12px 28px color-mix(in srgb, var(--nytrova-purple-600) 38%, transparent);
+}
+
+.dc-nav .dc-nav-cta-secondary,
+.dc-nav a.dc-nav-cta-secondary {
+  background: color-mix(in srgb, white 8%, transparent);
+  border: 1px solid color-mix(in srgb, white 28%, transparent);
+  color: color-mix(in srgb, white 92%, var(--nytrova-muted));
+}
+
+.dc-nav .dc-nav-cta-secondary:hover,
+.dc-nav a.dc-nav-cta-secondary:hover {
+  color: var(--nytrova-text);
+  border-color: color-mix(in srgb, var(--nytrova-purple-400) 45%, transparent);
 }
 
 .dc-nav .dc-btn-secondary {
@@ -1328,7 +1633,7 @@ a {
   border-top: 1px solid color-mix(in srgb, var(--nytrova-muted) 12%, transparent);
   padding: 34px 0;
   color: color-mix(in srgb, var(--nytrova-muted) 90%, var(--nytrova-navy-900));
-  background: linear-gradient(180deg, var(--nytrova-navy-900) 0%, color-mix(in srgb, var(--nytrova-navy-900) 94%, black) 100%);
+  background: linear-gradient(180deg, #101734 0%, #0a1024 100%);
 }
 
 .dc-footer .dc-muted,
@@ -1824,6 +2129,13 @@ a {
 .dc-browse-page-header {
   position: relative;
   padding-bottom: 8px;
+  border-color: color-mix(in srgb, var(--nytrova-navy-900) 18%, transparent);
+  background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--nytrova-purple-600) 12%, transparent), transparent 56%),
+    radial-gradient(100% 100% at 100% 0%, color-mix(in srgb, var(--nytrova-gold-600) 10%, transparent), transparent 54%),
+    linear-gradient(160deg, color-mix(in srgb, white 98%, var(--nytrova-purple-600) 2%), color-mix(in srgb, white 95%, var(--nytrova-navy-800) 5%));
+  box-shadow: 0 1px 0 color-mix(in srgb, white 85%, transparent) inset,
+    0 16px 42px color-mix(in srgb, var(--nytrova-purple-600) 14%, transparent);
 }
 
 .dc-browse-page-header::after {
@@ -1842,15 +2154,73 @@ a {
   opacity: 0.5;
 }
 
+.dc-browse-shell .dc-browse-page-header .dc-h1 {
+  max-width: 16ch;
+}
+
+.dc-browse-shell .dc-browse-page-header .dc-lead {
+  max-width: 58ch;
+}
+
+.dc-discovery-stack {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.dc-discovery-section {
+  border: 1px solid color-mix(in srgb, var(--nytrova-navy-900) 10%, transparent);
+  border-radius: var(--dc-radius);
+  background: linear-gradient(
+    170deg,
+    color-mix(in srgb, white 97%, var(--nytrova-purple-600) 3%) 0%,
+    color-mix(in srgb, white 99%, var(--nytrova-navy-900) 1%) 100%
+  );
+  padding: clamp(16px, 2.8vw, 24px);
+  box-shadow: 0 1px 0 color-mix(in srgb, white 88%, transparent) inset,
+    0 12px 34px color-mix(in srgb, var(--nytrova-navy-900) 7%, transparent);
+}
+
+.dc-discovery-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.dc-discovery-head .dc-h2 {
+  margin: 0 0 6px;
+  font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+}
+
 .dc-filter-panel {
-  border: 1px solid color-mix(in srgb, var(--nytrova-navy-900) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nytrova-navy-900) 14%, transparent);
   background: linear-gradient(
     165deg,
-    color-mix(in srgb, white 97%, var(--nytrova-gold-600) 3%),
-    color-mix(in srgb, var(--nytrova-navy-800) 2.5%, white)
+    color-mix(in srgb, white 98%, var(--nytrova-purple-600) 2%),
+    color-mix(in srgb, var(--nytrova-navy-800) 2%, white)
   );
   box-shadow: 0 1px 0 color-mix(in srgb, white 88%, transparent) inset,
-    0 8px 32px color-mix(in srgb, var(--nytrova-navy-900) 5%, transparent);
+    0 10px 30px color-mix(in srgb, var(--nytrova-navy-900) 7%, transparent);
+}
+
+.dc-filter-panel .dc-label {
+  color: color-mix(in srgb, var(--nytrova-navy-900) 80%, #31415f);
+  font-weight: 700;
+}
+
+.dc-filter-panel .dc-input,
+.dc-filter-panel .dc-select {
+  background: color-mix(in srgb, white 97%, var(--nytrova-purple-400) 3%);
+  border-color: color-mix(in srgb, var(--nytrova-navy-900) 12%, transparent);
+}
+
+.dc-filter-panel .dc-input:focus,
+.dc-filter-panel .dc-select:focus {
+  border-color: color-mix(in srgb, var(--nytrova-purple-600) 45%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--nytrova-purple-600) 12%, transparent);
 }
 
 .dc-browse-card {
