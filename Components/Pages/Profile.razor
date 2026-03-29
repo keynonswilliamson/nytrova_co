@@ -1,0 +1,336 @@
+@page "/profile"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Identity
+<SeoMeta DocumentTitle="Your profile — Nytrova"
+          MetaDescription="Edit your Nytrova profile."
+          Robots="noindex, nofollow" />
+
+<div class="dc-container dc-section dc-page-profile">
+    <div class="dc-kicker">Your profile</div>
+    <h1 class="dc-h1">Show up as yourself</h1>
+    <p class="dc-lead">A clear profile makes plan requests feel safer—people know your vibe before they say hello.</p>
+
+    @if (loading)
+    {
+        <p class="dc-muted">Loading your profile…</p>
+    }
+    else if (currentUser is null)
+    {
+        <p class="dc-muted">We couldn’t load your account. Try signing in again.</p>
+    }
+    else
+    {
+        <div class="dc-card dc-card-pad dc-card-premium dc-profile-meter-card">
+            <div class="dc-row" style="justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <div>
+                    <span class="dc-muted" style="font-weight: 700;">Profile completion</span>
+                    <p class="dc-form-hint" style="margin: 4px 0 0;">@completionHint</p>
+                </div>
+                <span class="dc-pill @(profileCompletion >= 70 ? "dc-pill-success" : "")">@profileCompletion%</span>
+            </div>
+            <div class="dc-profile-meter" role="progressbar" aria-valuenow="@profileCompletion" aria-valuemin="0" aria-valuemax="100" style="margin-top: 12px;">
+                <span class="dc-profile-meter__fill" style="width: @(profileCompletion)%"></span>
+            </div>
+        </div>
+
+        <div class="dc-profile-trust-wrap">
+            <TrustSafetyStrip Title="Keep it public" CssClass="dc-trust-callout--compact">
+                Use a photo and bio you’re comfortable with. Don’t share your home address or workplace specifics—save details for after you’ve both agreed to meet in public.
+            </TrustSafetyStrip>
+        </div>
+
+        <div class="dc-card dc-card-pad dc-card-premium" style="margin-top: 18px;">
+            @if (!string.IsNullOrEmpty(statusMessage))
+            {
+                <div class="dc-pill dc-pill-success" style="margin-bottom: 16px;">@statusMessage</div>
+            }
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="dc-error" style="margin-bottom: 12px;">@errorMessage</div>
+            }
+
+            <div class="dc-form-section">
+                <h2 class="dc-form-section-title">Basic info</h2>
+                <div class="dc-grid dc-grid-2">
+                    <div class="dc-field" style="margin-bottom: 0;">
+                        <label class="dc-label" for="fn">First name or nickname</label>
+                        <input id="fn" class="dc-input" placeholder="What should we call you?" @bind="firstName" @bind:event="oninput" @bind:after="RefreshCompletion" />
+                    </div>
+                    <div class="dc-field" style="margin-bottom: 0;">
+                        <label class="dc-label" for="age">Age</label>
+                        <input id="age" class="dc-input" type="number" min="18" max="120" placeholder="e.g. 29" value="@(age?.ToString() ?? "")" @oninput="OnAgeInput" />
+                        <p class="dc-form-hint">You must be 18+ to use Nytrova.</p>
+                    </div>
+                </div>
+
+                <div class="dc-grid dc-grid-2">
+                    <div class="dc-field">
+                        <label class="dc-label" for="city">City</label>
+                        <input id="city" class="dc-input" placeholder="Where you usually go out" @bind="city" @bind:event="oninput" @bind:after="RefreshCompletion" />
+                    </div>
+                    <div class="dc-field">
+                        <label class="dc-label" for="st">State / region</label>
+                        <input id="st" class="dc-input" placeholder="TX, CA, ON…" @bind="stateRegion" @bind:event="oninput" @bind:after="RefreshCompletion" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="dc-form-section">
+                <h2 class="dc-form-section-title">Bio</h2>
+                <div class="dc-field">
+                    <label class="dc-label" for="bio">About you</label>
+                    <textarea id="bio" class="dc-textarea" placeholder="Two or three sentences: what you enjoy, how you like evenings out—anything that helps someone feel at ease." @bind="bio" @bind:event="oninput" @bind:after="RefreshCompletion"></textarea>
+                </div>
+            </div>
+
+            <div class="dc-form-section">
+                <h2 class="dc-form-section-title">Vibe</h2>
+                <div class="dc-field">
+                    <label class="dc-label" for="vibe">Your usual vibe</label>
+                    <select id="vibe" class="dc-select" @bind="vibe" @bind:after="RefreshCompletion">
+                        <option value="">Select…</option>
+                        <option>Casual</option>
+                        <option>Classy</option>
+                        <option>Relaxed</option>
+                        <option>Playful</option>
+                        <option>Romantic</option>
+                        <option>Social</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="dc-form-section">
+                <h2 class="dc-form-section-title">Interest tags</h2>
+                <p class="dc-form-hint" style="margin-top: 0;">Tap to add or remove. We’ll save them as a friendly list on your profile.</p>
+                <div class="dc-tag-pick-grid">
+                    @foreach (var tag in InterestPresets)
+                    {
+                        var on = selectedInterests.Contains(tag);
+                        <button type="button" class="dc-tag-pick @(on ? "dc-tag-pick--on" : "")" @onclick="() => ToggleInterest(tag)">@tag</button>
+                    }
+                </div>
+                <div class="dc-field" style="margin-top: 14px;">
+                    <label class="dc-label" for="extra">Custom interests</label>
+                    <input id="extra" class="dc-input" placeholder="e.g. pottery, climbing — comma separated" @bind="customInterests" @bind:event="oninput" @bind:after="OnCustomInterestsChanged" />
+                </div>
+            </div>
+
+            <div class="dc-form-section">
+                <h2 class="dc-form-section-title">Photo (optional)</h2>
+                <div class="dc-field">
+                    <label class="dc-label" for="photo">Image URL</label>
+                    <input id="photo" class="dc-input" placeholder="https://… (square-ish photo you’re happy to show)" @bind="photoUrl" @bind:event="oninput" @bind:after="RefreshCompletion" />
+                    <p class="dc-form-hint">Paste a link from a host you trust. No uploads in this MVP.</p>
+                </div>
+            </div>
+
+            <div class="dc-row dc-profile-actions">
+                <button type="button" class="dc-btn dc-btn-primary" disabled="@saving" @onclick="SaveAsync">
+                    @(saving ? "Saving…" : "Save profile")
+                </button>
+                <a class="dc-btn dc-btn-secondary" href="/dashboard">Back to dashboard</a>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly string[] InterestPresets =
+    [
+        "Food", "Music", "Outdoors", "Art", "Games", "Fitness", "Travel", "Coffee",
+        "Books", "Film", "Nightlife", "Cooking", "Photography", "Comedy", "Wine", "Dancing"
+    ];
+
+    [Inject] private AuthenticationStateProvider Auth { get; set; } = default!;
+    [Inject] private UserManager<ApplicationUser> UserManager { get; set; } = default!;
+
+    private bool loading = true;
+    private bool saving;
+    private string? statusMessage;
+    private string? errorMessage;
+
+    private ApplicationUser? currentUser;
+    private string firstName = "";
+    private int? age;
+    private string city = "";
+    private string stateRegion = "";
+    private string bio = "";
+    private string vibe = "";
+    private string photoUrl = "";
+    private string customInterests = "";
+
+    private readonly HashSet<string> selectedInterests = new(StringComparer.OrdinalIgnoreCase);
+
+    private int profileCompletion;
+    private string completionHint => profileCompletion >= 70
+        ? "Looking great—you’re in good shape to browse and post."
+        : "Add a bit more detail to help others feel comfortable reaching out.";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await Auth.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            loading = false;
+            return;
+        }
+
+        currentUser = await UserManager.FindByIdAsync(userId);
+        if (currentUser is not null)
+        {
+            firstName = currentUser.FirstName;
+            age = currentUser.Age;
+            city = currentUser.City;
+            stateRegion = currentUser.State;
+            bio = currentUser.Bio;
+            vibe = currentUser.Vibe;
+            photoUrl = currentUser.PhotoUrl ?? "";
+
+            var presetLookup = new HashSet<string>(InterestPresets, StringComparer.OrdinalIgnoreCase);
+            foreach (var part in currentUser.Interests.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (presetLookup.Contains(part))
+                {
+                    selectedInterests.Add(InterestPresets.First(p => string.Equals(p, part, StringComparison.OrdinalIgnoreCase)));
+                }
+                else
+                {
+                    customInterests = string.IsNullOrEmpty(customInterests) ? part : $"{customInterests}, {part}";
+                }
+            }
+        }
+
+        RefreshCompletion();
+        loading = false;
+    }
+
+    private void OnAgeInput(ChangeEventArgs e)
+    {
+        var t = e.Value?.ToString()?.Trim();
+        age = int.TryParse(t, out var n) ? n : null;
+        RefreshCompletion();
+    }
+
+    private void ToggleInterest(string tag)
+    {
+        if (!selectedInterests.Add(tag))
+        {
+            selectedInterests.Remove(tag);
+        }
+
+        RefreshCompletion();
+    }
+
+    private void OnCustomInterestsChanged()
+    {
+        RefreshCompletion();
+    }
+
+    private void RefreshCompletion()
+    {
+        var draft = BuildDraftUser();
+        profileCompletion = ProfileCompletionHelper.PercentComplete(draft);
+    }
+
+    private ApplicationUser BuildDraftUser()
+    {
+        var interests = MergeInterestsString();
+        return new ApplicationUser
+        {
+            FirstName = firstName,
+            Age = age,
+            City = city,
+            State = stateRegion,
+            Bio = bio,
+            Vibe = vibe,
+            Interests = interests,
+            PhotoUrl = string.IsNullOrWhiteSpace(photoUrl) ? null : photoUrl.Trim()
+        };
+    }
+
+    private string MergeInterestsString()
+    {
+        var parts = new List<string>();
+        parts.AddRange(selectedInterests.OrderBy(x => x, StringComparer.OrdinalIgnoreCase));
+        foreach (var p in customInterests.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!parts.Contains(p, StringComparer.OrdinalIgnoreCase))
+            {
+                parts.Add(p);
+            }
+        }
+
+        return string.Join(", ", parts);
+    }
+
+    private bool Validate()
+    {
+        errorMessage = null;
+        if (string.IsNullOrWhiteSpace(firstName))
+        {
+            errorMessage = "First name is required.";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(city) || string.IsNullOrWhiteSpace(stateRegion))
+        {
+            errorMessage = "City and state are required.";
+            return false;
+        }
+
+        if (age is null or < 18 or > 120)
+        {
+            errorMessage = "Please enter a valid age (18–120).";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(MergeInterestsString()))
+        {
+            errorMessage = "Pick at least one interest or add a custom tag.";
+            return false;
+        }
+
+        return true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!Validate() || currentUser is null)
+        {
+            return;
+        }
+
+        saving = true;
+        statusMessage = null;
+        try
+        {
+            currentUser.FirstName = firstName.Trim();
+            currentUser.Age = age;
+            currentUser.City = city.Trim();
+            currentUser.State = stateRegion.Trim();
+            currentUser.Bio = bio.Trim();
+            currentUser.Vibe = vibe.Trim();
+            currentUser.Interests = MergeInterestsString();
+            currentUser.PhotoUrl = string.IsNullOrWhiteSpace(photoUrl) ? null : photoUrl.Trim();
+            currentUser.ProfileComplete = ProfileCompletionHelper.IsLaunchReady(currentUser);
+
+            var result = await UserManager.UpdateAsync(currentUser);
+            if (!result.Succeeded)
+            {
+                errorMessage = string.Join(" ", result.Errors.Select(e => e.Description));
+                return;
+            }
+
+            statusMessage = "Saved. You’re all set.";
+            RefreshCompletion();
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

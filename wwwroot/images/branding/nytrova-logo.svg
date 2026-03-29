@@ -1,0 +1,46 @@
+<svg width="1200" height="360" viewBox="0 0 1200 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="40" y1="40" x2="220" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B214A"></stop>
+      <stop offset="100%" stop-color="#0B1220"></stop>
+    </linearGradient>
+
+    <linearGradient id="iconGradient" x1="92" y1="74" x2="168" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D4A373"></stop>
+      <stop offset="42%" stop-color="#B388FF"></stop>
+      <stop offset="100%" stop-color="#6D28D9"></stop>
+    </linearGradient>
+  </defs>
+
+  <rect x="40" y="40" width="180" height="180" rx="34" fill="url(#bg)"></rect>
+
+  <path d="M92 74
+       H168
+       C168 108 154 126 138 142
+       C154 158 168 176 168 210
+       H92
+       C92 176 106 158 122 142
+       C106 126 92 108 92 74Z" stroke="url(#iconGradient)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+
+  <path d="M122 142 L130 150 L138 142" stroke="url(#iconGradient)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+
+  <path d="M108 201
+       C120 191 140 191 152 201
+       C157 205 160 212 162 218
+       H98
+       C100 212 103 205 108 201Z" fill="#7C3AED"></path>
+
+  <path d="M130 95
+       C133 102 139 108 146 111
+       C139 114 133 120 130 127
+       C127 120 121 114 114 111
+       C121 108 127 102 130 95Z" fill="#F4C542"></path>
+
+  <text x="270" y="150" fill="#F8FAFC" font-family="Inter, Poppins, Arial, sans-serif" font-size="96" font-weight="700" letter-spacing="-2">
+    Nytrova
+  </text>
+
+  <text x="272" y="208" fill="#D7DCEA" font-family="Inter, Poppins, Arial, sans-serif" font-size="28" font-weight="400" letter-spacing="2">
+    Make Tonight Mean Something
+  </text>
+</svg>

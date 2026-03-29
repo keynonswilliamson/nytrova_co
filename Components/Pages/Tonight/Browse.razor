@@ -1,0 +1,598 @@
+@page "/tonight/browse"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using System.Security.Claims
+@using Microsoft.JSInterop
+
+<SeoMeta DocumentTitle="Browse tonight - Nytrova"
+          MetaDescription="Signed-in area: browse active tonight plans on Nytrova."
+          Robots="noindex, nofollow" />
+
+<div class="dc-container dc-section">
+    <div class="dc-browse-page-header dc-animate-in">
+        <div class="dc-kicker">Tonight</div>
+        <h1 class="dc-h1">See who's out</h1>
+        <p class="dc-lead">Live plans, fresh activity, and clear next steps. Move fast when a vibe feels right.</p>
+    </div>
+
+    <div class="dc-card dc-card-pad dc-filter-panel dc-animate-in dc-animate-delay-1" style="margin-top: 22px;">
+        <div class="dc-grid dc-grid-3">
+            <div class="dc-field" style="margin-bottom: 0;">
+                <label class="dc-label">City</label>
+                <input class="dc-input" @bind="draft.City" @bind:event="oninput" />
+            </div>
+            <div class="dc-field" style="margin-bottom: 0;">
+                <label class="dc-label">State</label>
+                <input class="dc-input" @bind="draft.State" @bind:event="oninput" />
+            </div>
+            <div class="dc-field" style="margin-bottom: 0;">
+                <label class="dc-label">Date</label>
+                <input class="dc-input" type="date" @bind="draft.Date" />
+            </div>
+        </div>
+
+        <div class="dc-grid dc-grid-2" style="margin-top: 12px;">
+            <div class="dc-field" style="margin-bottom: 0;">
+                <label class="dc-label">Plan type</label>
+                <select class="dc-select" @bind="draft.Audience">
+                    <option value="any">Any</option>
+                    <option value="one">One-on-one</option>
+                    <option value="group">Group</option>
+                </select>
+            </div>
+            <div class="dc-field" style="margin-bottom: 0;">
+                <label class="dc-label">Sort</label>
+                <select class="dc-select" @bind="draft.Sort">
+                    <option value="soonest">Soonest</option>
+                    <option value="newest">Newest</option>
+                </select>
+            </div>
+            <label class="dc-row" style="margin: 22px 0 0; cursor: pointer; align-items: center; gap: 10px;">
+                <input type="checkbox" @bind="draft.OnlyNotRequested" />
+                <span class="dc-muted">Only plans I have not requested</span>
+            </label>
+            <label class="dc-row" style="margin: 22px 0 0; cursor: pointer; align-items: center; gap: 10px;">
+                <input type="checkbox" @bind="draft.OnlyOpen" />
+                <span class="dc-muted">Only open plans</span>
+            </label>
+        </div>
+
+        <div class="dc-row" style="margin-top: 14px; gap: 10px;">
+            <button type="button" class="dc-btn dc-btn-primary dc-btn-sm" @onclick="ApplyFilters">Apply filters</button>
+            <button type="button" class="dc-btn dc-btn-secondary dc-btn-sm" @onclick="ClearFilters">Clear all</button>
+        </div>
+    </div>
+
+    @{
+        var chips = ActiveFilterChips;
+    }
+    @if (chips.Count > 0)
+    {
+        <div class="dc-row" style="margin-top: 16px; gap: 10px; flex-wrap: wrap; align-items: center;">
+            @foreach (var chip in chips)
+            {
+                <span class="dc-pill" style="font-size: 0.82rem;">@chip</span>
+            }
+            @if (usingSavedDefaults)
+            {
+                <span class="dc-muted" style="font-size: 0.86rem;">Using your last filters</span>
+            }
+        </div>
+    }
+
+    @if (loading)
+    {
+        <div class="dc-empty-state dc-empty-state--wide" style="margin-top: 28px;">
+            <div class="dc-loading-dots" style="justify-content: center;">
+                <span></span><span></span><span></span>
+            </div>
+            <p class="dc-muted" style="margin: 14px 0 0;">Checking live activity...</p>
+        </div>
+    }
+    else if (items.Count == 0)
+    {
+        <div class="dc-empty-state dc-empty-state--wide dc-animate-in" style="margin-top: 28px;">
+            <div class="dc-empty-icon" aria-hidden="true">?</div>
+            <h3>No plans matched your filters</h3>
+            <p>Try clearing one filter, switching plan type, or browsing a different city/state. Fresh plans update throughout the day.</p>
+            <div class="dc-row" style="justify-content: center; gap: 10px; margin-top: 8px;">
+                <a class="dc-btn dc-btn-secondary dc-btn-sm" href="/tonight/browse">Clear filters</a>
+                <a class="dc-btn dc-btn-primary dc-btn-sm" href="/tonight/create">Post your plan</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <p class="dc-muted" style="margin-top: 28px; margin-bottom: 12px;">@resultSummary</p>
+        <div class="dc-grid dc-grid-3" style="margin-top: 0;">
+            @foreach (var row in items)
+            {
+                <article class="dc-browse-card dc-animate-in">
+                    <div class="dc-browse-card-media">
+                        <img src="@CardImageUrl(row.Id, row.VenueType)" alt="" loading="lazy" decoding="async" />
+                        <div class="dc-browse-card-venue">
+                            <span>@row.VenueType</span>
+                            <span>@row.Vibe</span>
+                        </div>
+                        <div class="dc-browse-card-when">@row.DateLabel at @row.Time.ToString("h:mm tt")</div>
+                    </div>
+                    <div class="dc-browse-card-body">
+                        <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 8px;">
+                            <div class="dc-browse-card-title" style="margin-bottom: 4px;">@row.Title</div>
+                            <span class="dc-pill">@row.StatusBadge</span>
+                        </div>
+
+                        <div class="dc-browse-card-meta" style="margin-top: 2px;">
+                            <img class="dc-avatar" src="@(string.IsNullOrEmpty(row.PhotoUrl) ? "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=200&q=80" : row.PhotoUrl)" alt="" />
+                            <div>
+                                <div class="dc-browse-card-name">Hosted by @row.FirstName</div>
+                                <div class="dc-browse-card-loc">@row.City, @row.State - @row.PostedLabel</div>
+                            </div>
+                        </div>
+
+                        <p class="dc-browse-card-desc" style="margin-top: 10px;">@row.Description</p>
+
+                        <p class="dc-muted" style="font-size: 0.88rem; margin: 8px 0 12px;">
+                            <strong>Looking for:</strong> @row.LookingFor
+                        </p>
+
+                        <div class="dc-tagrow" style="margin: 0 0 8px;">
+                            <span class="dc-tag" style="border-color: color-mix(in srgb, var(--nytrova-purple-600) 35%, transparent); background: color-mix(in srgb, white 88%, var(--nytrova-purple-600) 12%); font-weight: 700;">@row.UrgencyShortLabel</span>
+                            @if (!string.IsNullOrWhiteSpace(row.Budget))
+                            {
+                                <span class="dc-tag">@row.Budget</span>
+                            }
+                            @if (row.IsGroupOpen)
+                            {
+                                <span class="dc-tag">Group - @row.CapacityShortLabel</span>
+                            }
+                            else
+                            {
+                                <span class="dc-tag">One-on-one - @row.CapacityShortLabel</span>
+                            }
+                        </div>
+
+                        <p class="dc-muted" style="font-size: 0.86rem; margin: 0 0 12px;">@row.ActivityLine</p>
+
+                        @if (row.ActionDisabled)
+                        {
+                            <button type="button" class="dc-btn dc-btn-secondary dc-btn-sm dc-btn-block" disabled>@row.ActionLabel</button>
+                            @if (!string.IsNullOrWhiteSpace(row.DisabledHint))
+                            {
+                                <p class="dc-muted" style="font-size: 0.85rem; margin: 8px 0 0;">@row.DisabledHint</p>
+                            }
+                        }
+                        else
+                        {
+                            <a class="dc-btn dc-btn-primary dc-btn-sm dc-btn-block" href="/tonight/@row.Id">@row.ActionLabel</a>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Inject] private IPlanService PlanService { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider Auth { get; set; } = default!;
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+    [Inject] private IJSRuntime Js { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "city")] public string? QCity { get; set; }
+    [SupplyParameterFromQuery(Name = "state")] public string? QState { get; set; }
+    [SupplyParameterFromQuery(Name = "date")] public string? QDate { get; set; }
+    [SupplyParameterFromQuery(Name = "format")] public string? QFormat { get; set; }
+    [SupplyParameterFromQuery(Name = "sort")] public string? QSort { get; set; }
+    [SupplyParameterFromQuery(Name = "unrequested")] public bool? QUnrequested { get; set; }
+    [SupplyParameterFromQuery(Name = "open")] public bool? QOpen { get; set; }
+
+    private bool loading = true;
+    private BrowseFilterModel draft = new();
+    private List<BrowseRow> items = new();
+    private string resultSummary = "";
+    private bool appliedSavedDefaults;
+    private bool usingSavedDefaults;
+    private bool shouldAttemptSavedDefaults;
+
+    private List<string> ActiveFilterChips
+    {
+        get
+        {
+            var chips = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(draft.City))
+            {
+                chips.Add($"City: {draft.City.Trim()}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(draft.State))
+            {
+                chips.Add($"State: {draft.State.Trim()}");
+            }
+
+            if (draft.Date is DateOnly d)
+            {
+                chips.Add($"Date: {FormatDateChip(d)}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(draft.Audience) && draft.Audience != "any")
+            {
+                chips.Add($"Format: {(draft.Audience == "one" ? "One-on-one" : "Group")}");
+            }
+
+            if (draft.OnlyOpen)
+            {
+                chips.Add("Only open");
+            }
+
+            if (draft.OnlyNotRequested)
+            {
+                chips.Add("Not requested");
+            }
+
+            if (!string.IsNullOrWhiteSpace(draft.Sort) && draft.Sort != "soonest")
+            {
+                chips.Add($"Sort: {(draft.Sort == "newest" ? "Newest" : "Soonest")}");
+            }
+
+            return chips;
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        draft = BrowseFilterModel.FromQuery(QCity, QState, QDate, QFormat, QSort, QUnrequested, QOpen);
+        shouldAttemptSavedDefaults = !appliedSavedDefaults && IsDefaultQuery();
+
+        await ReloadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !shouldAttemptSavedDefaults)
+        {
+            return;
+        }
+
+        appliedSavedDefaults = true;
+        shouldAttemptSavedDefaults = false;
+
+        var saved = await Js.InvokeAsync<SavedBrowsePrefs?>("nytrovaPrefs.get", "browse:last");
+        if (saved is null)
+        {
+            return;
+        }
+
+        usingSavedDefaults = true;
+        draft.City = saved.City ?? "";
+        draft.State = saved.State ?? "";
+        draft.Audience = string.IsNullOrWhiteSpace(saved.Audience) ? "any" : saved.Audience!;
+        draft.OnlyOpen = saved.OnlyOpen;
+        draft.OnlyNotRequested = saved.OnlyNotRequested;
+        draft.Sort = string.IsNullOrWhiteSpace(saved.Sort) ? "soonest" : saved.Sort!;
+
+        // Navigate so URL reflects the active filters.
+        await ApplyFilters();
+    }
+
+    private async Task ApplyFilters()
+    {
+        await Js.InvokeVoidAsync("nytrovaPrefs.set", "browse:last", new SavedBrowsePrefs(
+            NullIfEmpty(draft.City),
+            NullIfEmpty(draft.State),
+            draft.Audience == "any" ? null : draft.Audience,
+            draft.OnlyNotRequested,
+            draft.OnlyOpen,
+            draft.Sort == "soonest" ? null : draft.Sort));
+
+        var uri = Nav.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["city"] = NullIfEmpty(draft.City),
+            ["state"] = NullIfEmpty(draft.State),
+            ["date"] = draft.Date,
+            ["format"] = draft.Audience == "any" ? null : draft.Audience,
+            ["sort"] = draft.Sort == "soonest" ? null : draft.Sort,
+            ["unrequested"] = draft.OnlyNotRequested ? true : null,
+            ["open"] = draft.OnlyOpen ? true : null
+        });
+
+        Nav.NavigateTo(uri);
+    }
+
+    private Task ClearFilters()
+    {
+        usingSavedDefaults = false;
+        Nav.NavigateTo("/tonight/browse");
+        return Task.CompletedTask;
+    }
+
+    private async Task ReloadAsync()
+    {
+        loading = true;
+        resultSummary = "";
+
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        var filter = new PlanBrowseFilter(
+            NullIfEmpty(draft.City),
+            NullIfEmpty(draft.State),
+            draft.Date,
+            ParseAudience(draft.Audience),
+            draft.OnlyNotRequested,
+            draft.OnlyOpen,
+            draft.Sort);
+
+        var data = await PlanService.BrowseAsync(userId, filter);
+
+        var found = data.Count;
+        var openCount = data.Count(x =>
+            !x.IsOwner
+            && !x.HasRequested
+            && !x.IsAcceptedForViewer
+            && x.AcceptedJoinCount < Math.Max(1, x.MaxParticipants));
+
+        var location =
+            !string.IsNullOrWhiteSpace(draft.City) ? draft.City.Trim()
+            : !string.IsNullOrWhiteSpace(draft.State) ? draft.State.Trim()
+            : null;
+
+        var format =
+            draft.Audience == "one" ? "one-on-one"
+            : draft.Audience == "group" ? "group"
+            : null;
+
+        var dateLabel =
+            draft.Date is DateOnly d
+                ? d == DateOnly.FromDateTime(DateTime.Today) ? "Today"
+                : d == DateOnly.FromDateTime(DateTime.Today.AddDays(1)) ? "Tomorrow"
+                : d.ToString("MMM d")
+                : null;
+
+        var parts = new List<string>();
+        if (found == 1) parts.Add("1 plan found"); else parts.Add($"{found} plans found");
+        if (openCount > 0 && openCount != found) parts.Add($"{openCount} open");
+        if (!string.IsNullOrWhiteSpace(location)) parts.Add($"in {location}");
+        if (!string.IsNullOrWhiteSpace(format)) parts.Add(format);
+        if (!string.IsNullOrWhiteSpace(dateLabel)) parts.Add(dateLabel);
+        resultSummary = string.Join(" - ", parts);
+
+        items = data.Select(x =>
+        {
+            var hasRoom = x.AcceptedJoinCount < Math.Max(1, x.MaxParticipants);
+
+            var actionLabel = x.IsOwner
+                ? "Your plan"
+                : x.IsAcceptedForViewer
+                    ? "View plan"
+                    : x.HasRequested
+                        ? "Request pending"
+                        : hasRoom
+                            ? "Request to join"
+                            : "Closed";
+
+            var statusBadge = x.IsOwner
+                ? "Your Plan"
+                : x.IsAcceptedForViewer
+                    ? "Accepted"
+                    : x.HasRequested
+                        ? "Request pending"
+                        : hasRoom
+                            ? "Open"
+                            : "Closed";
+
+            var activity = x.PendingRequestCount > 0
+                ? $"{x.PendingRequestCount} pending - {x.AcceptedJoinCount} accepted"
+                : $"{x.AcceptedJoinCount} accepted so far";
+
+            var actionDisabled = !x.IsOwner
+                && !x.IsAcceptedForViewer
+                && (x.HasRequested || !hasRoom);
+
+            var disabledHint = x.HasRequested
+                ? "Waiting on the host"
+                : !hasRoom
+                    ? "At capacity"
+                    : null;
+
+            return new BrowseRow(
+                x.Id,
+                x.HostFirstName,
+                x.City,
+                x.State,
+                x.PlanDate,
+                x.Time,
+                x.Budget,
+                x.Vibe,
+                x.VenueType,
+                x.Title,
+                x.Description,
+                x.LookingFor,
+                x.IsGroupOpen,
+                x.MaxParticipants,
+                x.AcceptedJoinCount,
+                x.PendingRequestCount,
+                x.CreatedAtUtc,
+                x.HostPhotoUrl,
+                statusBadge,
+                actionLabel,
+                actionDisabled,
+                activity,
+                disabledHint);
+        }).ToList();
+
+        loading = false;
+    }
+
+    private bool IsDefaultQuery() =>
+        string.IsNullOrWhiteSpace(QCity)
+        && string.IsNullOrWhiteSpace(QState)
+        && string.IsNullOrWhiteSpace(QDate)
+        && string.IsNullOrWhiteSpace(QFormat)
+        && string.IsNullOrWhiteSpace(QSort)
+        && QUnrequested != true
+        && QOpen != true;
+
+    private sealed record SavedBrowsePrefs(
+        string? City,
+        string? State,
+        string? Audience,
+        bool OnlyNotRequested,
+        bool OnlyOpen,
+        string? Sort);
+
+    private static string FormatDateChip(DateOnly d)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (d == today) return "Today";
+        if (d == today.AddDays(1)) return "Tomorrow";
+        return d.ToString("MMM d");
+    }
+
+    private static PlanAudienceFilter ParseAudience(string? value) => value?.Trim().ToLowerInvariant() switch
+    {
+        "one" => PlanAudienceFilter.OneOnOne,
+        "group" => PlanAudienceFilter.Group,
+        _ => PlanAudienceFilter.Any
+    };
+
+    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string CardImageUrl(int id, string venue)
+    {
+        var v = venue.ToLowerInvariant();
+        var offset = v switch
+        {
+            var x when x.Contains("coffee") => 0,
+            var x when x.Contains("movie") => 1,
+            var x when x.Contains("drink") => 2,
+            var x when x.Contains("outdoor") => 3,
+            var x when x.Contains("dinner") || x.Contains("upscale") => 4,
+            var x when x.Contains("casual") => 5,
+            _ => 6
+        };
+        var urls = new[]
+        {
+            "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1200&q=85",
+            "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=85",
+            "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1200&q=85",
+            "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&q=85",
+            "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1200&q=85",
+            "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=85",
+            "https://images.unsplash.com/photo-1550966871-88ed77dbd038?auto=format&fit=crop&w=1200&q=85",
+            "https://images.unsplash.com/photo-1528605105345-5344ea20e269?auto=format&fit=crop&w=1200&q=85"
+        };
+        return urls[(Math.Abs(id) + offset) % urls.Length];
+    }
+
+    private sealed record BrowseRow(
+        int Id,
+        string FirstName,
+        string City,
+        string State,
+        DateOnly PlanDate,
+        TimeOnly Time,
+        string Budget,
+        string Vibe,
+        string VenueType,
+        string Title,
+        string Description,
+        string LookingFor,
+        bool IsGroupOpen,
+        int MaxParticipants,
+        int AcceptedJoinCount,
+        int PendingRequestCount,
+        DateTime CreatedAtUtc,
+        string? PhotoUrl,
+        string StatusBadge,
+        string ActionLabel,
+        bool ActionDisabled,
+        string ActivityLine,
+        string? DisabledHint)
+    {
+        public string DateLabel => PlanDate switch
+        {
+            var d when d == DateOnly.FromDateTime(DateTime.Today) => "Today",
+            var d when d == DateOnly.FromDateTime(DateTime.Today.AddDays(1)) => "Tomorrow",
+            _ => PlanDate.ToString("MMM d")
+        };
+
+        /// <summary>Tonight / Tomorrow / short date for urgency cues on cards.</summary>
+        public string UrgencyShortLabel => PlanDate switch
+        {
+            var d when d == DateOnly.FromDateTime(DateTime.Today) => "Tonight",
+            var d when d == DateOnly.FromDateTime(DateTime.Today.AddDays(1)) => "Tomorrow",
+            _ => PlanDate.ToString("MMM d")
+        };
+
+        public string PostedLabel => RelativeTime(CreatedAtUtc);
+
+        public string CapacityShortLabel
+        {
+            get
+            {
+                var cap = Math.Max(1, MaxParticipants);
+                return $"{AcceptedJoinCount}/{cap} spots";
+            }
+        }
+
+        private static string RelativeTime(DateTime utc)
+        {
+            var span = DateTime.UtcNow - utc;
+            if (span.TotalMinutes < 1) return "just now";
+            if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes} min ago";
+            if (span.TotalHours < 24) return $"{(int)span.TotalHours}h ago";
+            if (span.TotalDays < 7) return $"{(int)span.TotalDays}d ago";
+            return utc.ToLocalTime().ToString("MMM d");
+        }
+    }
+
+    private sealed class BrowseFilterModel
+    {
+        public string City { get; set; } = "";
+        public string State { get; set; } = "";
+        public DateOnly? Date { get; set; }
+        public string Audience { get; set; } = "any";
+        public bool OnlyNotRequested { get; set; }
+        public bool OnlyOpen { get; set; }
+        public string Sort { get; set; } = "soonest";
+
+        public static BrowseFilterModel FromQuery(
+            string? city,
+            string? state,
+            string? date,
+            string? format,
+            string? sort,
+            bool? unrequested,
+            bool? open)
+        {
+            DateOnly? parsedDate = DateOnly.TryParse(date, out var d) ? d : null;
+            var audience = format?.Trim().ToLowerInvariant() switch
+            {
+                "one" => "one",
+                "group" => "group",
+                _ => "any"
+            };
+
+            var parsedSort = sort?.Trim().ToLowerInvariant() switch
+            {
+                "newest" => "newest",
+                "soonest" => "soonest",
+                _ => "soonest"
+            };
+
+            return new BrowseFilterModel
+            {
+                City = city ?? "",
+                State = state ?? "",
+                Date = parsedDate,
+                Audience = audience,
+                OnlyNotRequested = unrequested == true,
+                OnlyOpen = open == true,
+                Sort = parsedSort
+            };
+        }
+    }
+}

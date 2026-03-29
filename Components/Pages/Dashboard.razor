@@ -1,0 +1,513 @@
+@page "/dashboard"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using System.Linq
+@using System.Security.Claims
+@using Microsoft.JSInterop
+
+<SeoMeta DocumentTitle="Dashboard - Nytrova"
+          MetaDescription="Your Nytrova dashboard: plans and requests."
+          Robots="noindex, nofollow" />
+
+<div class="dc-container dc-section dc-dashboard-page">
+    <header class="dc-dashboard-hero">
+        <div class="dc-dashboard-hero-inner">
+            <div class="dc-kicker dc-dashboard-hero-kicker">Home</div>
+            <h1 class="dc-h1 dc-dashboard-hero-title">Welcome back@(string.IsNullOrEmpty(dashboard?.Profile.FirstName) ? "" : $", {dashboard!.Profile.FirstName}")</h1>
+            <p class="dc-lead dc-dashboard-hero-lead">Live snapshot of your plans and requests. Every card shows status plus the fastest next move.</p>
+            <div class="dc-dashboard-hero-actions dc-row">
+                <a class="dc-btn dc-btn-primary dc-btn-sm" href="/tonight/browse">Browse tonight</a>
+                <a class="dc-btn dc-btn-secondary dc-btn-sm" href="/tonight/create">Create a plan</a>
+                <a class="dc-btn dc-btn-tertiary dc-btn-sm" href="/requests">All requests</a>
+            </div>
+        </div>
+    </header>
+
+    @if (dashboard is not null && !dashboard.Profile.ProfileLaunchReady)
+    {
+        <div class="dc-card dc-card-pad dc-profile-nudge" style="margin-top: 16px;">
+            <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;">
+                <div>
+                    <div class="dc-h3" style="margin-bottom: 6px;">Finish your profile (@dashboard.Profile.ProfileCompletionPercent%)</div>
+                    <p class="dc-muted" style="margin: 0;">A fuller profile helps others feel comfortable saying hello - and keeps meetups respectful and clear.</p>
+                </div>
+                <a class="dc-btn dc-btn-primary dc-btn-sm" href="/profile" style="flex-shrink: 0;">Complete profile</a>
+            </div>
+            <div class="dc-profile-meter" role="progressbar" aria-valuenow="@dashboard.Profile.ProfileCompletionPercent" aria-valuemin="0" aria-valuemax="100">
+                <span class="dc-profile-meter__fill" style="width: @(dashboard.Profile.ProfileCompletionPercent)%"></span>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(dashWithdrawError))
+    {
+        <div class="dc-error dc-animate-in" style="margin-top: 16px;">@dashWithdrawError</div>
+    }
+    @if (!string.IsNullOrEmpty(dashWithdrawSuccess))
+    {
+        <div class="dc-card dc-card-pad dc-animate-in" style="margin-top: 12px; border: 1px solid rgba(16,185,129,.35); background: rgba(16,185,129,.08);">
+            <strong>@dashWithdrawSuccess</strong>
+        </div>
+    }
+
+    @if (dashboard is null)
+    {
+        @if (isAuthenticated)
+        {
+            <div class="dc-empty-state dc-empty-state--wide" style="margin-top: 28px; text-align: left;">
+                <div class="dc-loading-dots" style="justify-content: flex-start;">
+                    <span></span><span></span><span></span>
+                </div>
+                <p class="dc-muted" style="margin: 14px 0 0;">Loading your dashboard...</p>
+            </div>
+        }
+        else
+        {
+            <p class="dc-muted" style="margin-top: 24px;">Sign in to see your dashboard.</p>
+        }
+    }
+    else
+    {
+        var o = dashboard.Overview;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var happeningSoon = o.ConfirmedPlans
+            .Where(c => c.PlanIsActive && (c.PlanDate == today || c.PlanDate == today.AddDays(1)))
+            .OrderBy(c => c.PlanDate)
+            .ThenBy(c => c.Time)
+            .ToList();
+        var isFirstRunEmpty =
+            o.IncomingRequests.Count == 0
+            && o.OutgoingRequests.Count == 0
+            && o.ConfirmedPlans.Count == 0
+            && o.ActiveHostedPlans.Count == 0
+            && o.ClosedPlans.Count == 0;
+
+        <div class="dc-dashboard-shell">
+        @if (isFirstRunEmpty && onboardingReadyToShow && !onboardingDismissed)
+        {
+            <div class="dc-card dc-card-pad dc-card-premium dc-animate-in" style="margin-top: 18px; border: 1px solid color-mix(in srgb, var(--nytrova-purple-600) 18%, var(--dc-line)); background: color-mix(in srgb, white 95%, var(--nytrova-purple-600) 5%);">
+                <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+                    <div>
+                        <div class="dc-h3" style="margin-bottom: 6px;">New here? Here is the quick version</div>
+                        <p class="dc-muted" style="margin: 0;">Pick one next step below. You will see activity appear on this page as you go.</p>
+                    </div>
+                    <button type="button" class="dc-btn dc-btn-secondary dc-btn-sm" @onclick="DismissOnboardingAsync" style="flex-shrink: 0;">Dismiss</button>
+                </div>
+
+                <div class="dc-divider"></div>
+
+                <div class="dc-grid dc-grid-3" style="gap: 14px;">
+                    <div class="dc-card dc-card-pad" style="box-shadow: none;">
+                        <div style="font-weight: 900; margin-bottom: 6px;">1) Complete your profile</div>
+                        <p class="dc-muted" style="margin: 0;">Build trust fast with a real name, photo, and a short bio.</p>
+                        <div style="margin-top: 10px;">
+                            <a class="dc-btn dc-btn-primary dc-btn-sm" href="/profile">Complete profile</a>
+                        </div>
+                    </div>
+                    <div class="dc-card dc-card-pad" style="box-shadow: none;">
+                        <div style="font-weight: 900; margin-bottom: 6px;">2) Browse tonight</div>
+                        <p class="dc-muted" style="margin: 0;">See live plans and send one short, friendly hello.</p>
+                        <div style="margin-top: 10px;">
+                            <a class="dc-btn dc-btn-primary dc-btn-sm" href="/tonight/browse">Browse tonight</a>
+                        </div>
+                    </div>
+                    <div class="dc-card dc-card-pad" style="box-shadow: none;">
+                        <div style="font-weight: 900; margin-bottom: 6px;">3) Create your first plan</div>
+                        <p class="dc-muted" style="margin: 0;">Post a public meetup idea, then accept the guest(s) that feel right.</p>
+                        <div style="margin-top: 10px;">
+                            <a class="dc-btn dc-btn-primary dc-btn-sm" href="/tonight/create">Create a plan</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (!isFirstRunEmpty && onboardingReadyToShow && !onboardingDismissed)
+        {
+            <div class="dc-card dc-card-pad dc-animate-in dc-dash-how-card" style="margin-top: 18px;">
+                <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+                    <div style="min-width: 0;">
+                        <div class="dc-dash-how-title">How Nytrova works</div>
+                        <div class="dc-dash-how-flow" role="text" aria-label="Create a plan, browse, request to join, then confirm">
+                            <span class="dc-dash-how-flow-step">Create a plan</span>
+                            <span class="dc-dash-how-flow-arrow" aria-hidden="true">?</span>
+                            <span class="dc-dash-how-flow-step">Browse</span>
+                            <span class="dc-dash-how-flow-arrow" aria-hidden="true">?</span>
+                            <span class="dc-dash-how-flow-step">Request</span>
+                            <span class="dc-dash-how-flow-arrow" aria-hidden="true">?</span>
+                            <span class="dc-dash-how-flow-step">Confirm</span>
+                        </div>
+                    </div>
+                    <button type="button" class="dc-btn dc-btn-secondary dc-btn-sm" @onclick="DismissOnboardingAsync" style="flex-shrink: 0;">Hide</button>
+                </div>
+            </div>
+        }
+
+        @if (o.IncomingRequests.Count > 0)
+        {
+            <div class="dc-card dc-card-pad dc-animate-in" style="margin-top: 18px; border: 1px solid color-mix(in srgb, var(--nytrova-purple-600) 18%, var(--dc-line)); background: color-mix(in srgb, white 94%, var(--nytrova-purple-600) 6%);">
+                <strong>You have @o.IncomingRequests.Count request(s) waiting for review.</strong>
+                <span class="dc-muted" style="margin-left: 8px;">Open Needs your attention (left column).</span>
+            </div>
+        }
+
+        @if (happeningSoon.Count > 0)
+        {
+            <div class="dc-card dc-card-pad dc-dash-happening-soon dc-animate-in" style="margin-top: 18px;">
+                <div class="dc-row" style="justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap;">
+                    <h2 class="dc-h2" style="font-size: 1.15rem; margin: 0;">Happening soon</h2>
+                    <span class="dc-pill dc-pill--urgent">Today / tomorrow</span>
+                </div>
+                <p class="dc-muted" style="margin: 8px 0 14px; font-size: 0.92rem;">You're confirmed - double-check time and meet in public.</p>
+                <div style="display: grid; gap: 12px;">
+                    @foreach (var h in happeningSoon)
+                    {
+                        <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
+                            <div style="min-width: 0;">
+                                <div style="font-weight: 800;">@h.Title</div>
+                                <p class="dc-muted" style="margin: 4px 0 0; font-size: 0.9rem;">
+                                    <span class="dc-pill dc-pill--urgent" style="margin-right: 8px;">@UrgencyLabel(h.PlanDate)</span>
+                                    @FormatWhen(h.PlanDate, h.Time)
+                                </p>
+                            </div>
+                            <a class="dc-btn dc-btn-primary dc-btn-sm" style="flex-shrink: 0;" href="@($"/tonight/{h.PlanId}")">Plan details</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="dc-dashboard-layout dc-animate-in" style="margin-top: 28px;">
+            <div class="dc-dashboard-col">
+                <section class="dc-dash-section dc-animate-in dc-animate-delay-1" aria-labelledby="dash-incoming">
+                    <div class="dc-dash-section-head">
+                        <h2 id="dash-incoming" class="dc-dash-section-title">Needs your attention</h2>
+                        @if (o.IncomingRequests.Count > 0)
+                        {
+                            <span class="dc-pill">@o.IncomingRequests.Count</span>
+                        }
+                    </div>
+                    @if (o.IncomingRequests.Count > 0)
+                    {
+                        <p class="dc-dash-section-sub">@o.IncomingRequests.Count request(s) waiting for your response.</p>
+                    }
+                    @if (o.IncomingRequests.Count == 0)
+                    {
+                        <div class="dc-dash-empty dc-dash-empty--inset dc-dash-empty--compact">
+                            <h3>All caught up</h3>
+                            <p>No requests yet. When someone asks to join your plan, you'll see it here.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="dc-dash-card-stack">
+                            @foreach (var c in o.IncomingRequests)
+                            {
+                                <div class="dc-card dc-card-pad dc-card-premium">
+                                    <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+                                        <div class="dc-row" style="gap: 8px; align-items: center; flex-wrap: wrap;">
+                                            <span class="dc-pill">Pending</span>
+                                            <span class="dc-pill dc-pill--urgent">@UrgencyLabel(c.PlanDate)</span>
+                                        </div>
+                                        <span class="dc-muted" style="font-size: 0.85rem;">@RelativeTime(c.CreatedAtUtc)</span>
+                                    </div>
+                                    <div class="dc-card-title-dash">@c.PlanTitle</div>
+                                    <p class="dc-muted" style="margin: 0; font-size: 0.92rem;">Requested by <strong style="color: var(--dc-ink);">@c.FromDisplayName</strong>. @FormatWhen(c.PlanDate, c.Time)</p>
+                                    <p class="dc-muted" style="margin: 12px 0 16px; font-size: 0.9rem;">@c.StatusLine</p>
+                                    <a class="dc-btn dc-btn-primary dc-btn-sm" href="@c.PrimaryAction.Href">@c.PrimaryAction.Label</a>
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+
+                <section class="dc-dash-section dc-animate-in dc-animate-delay-1" aria-labelledby="dash-sent">
+                    <div class="dc-dash-section-head">
+                        <h2 id="dash-sent" class="dc-dash-section-title">Requests you sent</h2>
+                    </div>
+                    @if (o.OutgoingRequests.Count > 0)
+                    {
+                        <p class="dc-dash-section-sub">@o.OutgoingRequests.Count active or recently resolved.</p>
+                    }
+                    @if (o.OutgoingRequests.Count == 0)
+                    {
+                        <div class="dc-dash-empty dc-dash-empty--inset">
+                            <h3>No outgoing requests</h3>
+                            <p>Browse plans and send a short hello when something feels right.</p>
+                            <a class="dc-btn dc-btn-primary dc-btn-sm" href="/tonight/browse">Browse tonight</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="dc-dash-card-stack">
+                            @foreach (var c in o.OutgoingRequests)
+                            {
+                                <div class="dc-card dc-card-pad dc-card-premium dc-dash-out-card">
+                                    <div class="dc-dash-out-card__top">
+                                        <span class="dc-pill">@OutgoingPill(c.Status)</span>
+                                        <span class="dc-dash-out-card__ago">@RelativeTime(c.CreatedAtUtc)</span>
+                                    </div>
+                                    <div class="dc-dash-out-card__title">@c.PlanTitle</div>
+                                    <div class="dc-dash-out-card__meta">
+                                        <div class="dc-dash-out-card__when">@FormatWhen(c.PlanDate, c.Time)</div>
+                                        <p class="dc-dash-out-card__hint">@c.StatusLine</p>
+                                    </div>
+                                    <div class="dc-dash-out-card__actions">
+                                        <a class="dc-btn dc-btn-primary dc-btn-sm" href="@c.PrimaryAction.Href">@c.PrimaryAction.Label</a>
+                                        @if (c.Status == PlanRequestStatus.Pending)
+                                        {
+                                            <button type="button" class="dc-btn dc-btn-secondary dc-btn-sm" disabled="@(withdrawingDashboardRequestId == c.PlanRequestId)" @onclick="() => WithdrawDashOutgoingAsync(c.PlanRequestId)">
+                                                @(withdrawingDashboardRequestId == c.PlanRequestId ? "Withdrawing..." : "Withdraw request")
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+            </div>
+
+            <div class="dc-dashboard-col">
+                <section class="dc-dash-section dc-animate-in dc-animate-delay-1" aria-labelledby="dash-confirmed">
+                    <div class="dc-dash-section-head">
+                        <h2 id="dash-confirmed" class="dc-dash-section-title">Plans you're in</h2>
+                    </div>
+                    @if (o.ConfirmedPlans.Count > 0)
+                    {
+                        <p class="dc-dash-section-sub">@o.ConfirmedPlans.Count confirmed - check time and location before you head out.</p>
+                    }
+                    @if (o.ConfirmedPlans.Count == 0)
+                    {
+                        <div class="dc-dash-empty dc-dash-empty--inset dc-dash-empty--compact">
+                            <h3>No confirmed plans yet</h3>
+                            <p>When a host accepts you, your meetup shows here with next steps.</p>
+                            <a class="dc-btn dc-btn-primary dc-btn-sm" href="/tonight/browse">Browse tonight</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="dc-dash-card-stack">
+                            @foreach (var c in o.ConfirmedPlans)
+                            {
+                                <div class="dc-card dc-card-pad dc-card-premium dc-card-confirmed">
+                                    <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+                                        <div class="dc-row" style="gap: 8px; align-items: center; flex-wrap: wrap;">
+                                            <span class="dc-pill">Confirmed</span>
+                                            <span class="dc-pill dc-pill--urgent">@UrgencyLabel(c.PlanDate)</span>
+                                        </div>
+                                        <span class="dc-muted" style="font-size: 0.85rem;">@FormatWhen(c.PlanDate, c.Time)</span>
+                                    </div>
+                                    <div class="dc-card-title-dash">@c.Title</div>
+                                    <p class="dc-muted" style="margin: 0; font-size: 0.92rem;">@(c.Role == DashboardConfirmedRole.Host ? "You're hosting" : "You're in")</p>
+                                    <p class="dc-muted" style="margin: 10px 0 16px; font-size: 0.9rem;">@c.StatusLine</p>
+                                    <a class="dc-btn dc-btn-primary dc-btn-sm" href="@c.PrimaryAction.Href">@c.PrimaryAction.Label</a>
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+
+                <section class="dc-dash-section dc-animate-in" aria-labelledby="dash-active">
+                    <div class="dc-dash-section-head">
+                        <h2 id="dash-active" class="dc-dash-section-title">Your active plans</h2>
+                    </div>
+                    @if (o.ActiveHostedPlans.Count > 0)
+                    {
+                        <p class="dc-dash-section-sub">@o.ActiveHostedPlans.Count live on the board.</p>
+                    }
+                    @if (o.ActiveHostedPlans.Count == 0)
+                    {
+                        <div class="dc-dash-empty dc-dash-empty--inset dc-dash-empty--compact">
+                            <h3>No live plans</h3>
+                            <p>Post a plan to start receiving requests.</p>
+                            <a class="dc-btn dc-btn-primary dc-btn-sm" href="/tonight/create">Create a plan</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="dc-dash-card-stack">
+                            @foreach (var c in o.ActiveHostedPlans)
+                            {
+                                <div class="dc-card dc-card-pad dc-card-premium">
+                                    <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+                                        <div class="dc-row" style="gap: 8px; align-items: center; flex-wrap: wrap;">
+                                            <span class="dc-pill">Active</span>
+                                            <span class="dc-pill dc-pill--urgent">@UrgencyLabel(c.PlanDate)</span>
+                                        </div>
+                                        <span class="dc-muted" style="font-size: 0.85rem;">@FormatWhen(c.PlanDate, c.Time)</span>
+                                    </div>
+                                    <div class="dc-card-title-dash">@c.Title</div>
+                                    <p class="dc-muted" style="margin: 0; font-size: 0.92rem;">@c.CityState, posted @RelativeTime(c.CreatedAtUtc)</p>
+                                    <p class="dc-muted" style="margin: 10px 0 6px; font-size: 0.9rem;">@c.StatusLine</p>
+                                    <p class="dc-muted" style="margin: 0 0 14px; font-size: 0.86rem;">@c.PendingIncomingCount pending right now</p>
+                                    <a class="dc-btn dc-btn-primary dc-btn-sm" href="@c.PrimaryAction.Href">@c.PrimaryAction.Label</a>
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+            </div>
+        </div>
+
+        <section class="dc-dash-section dc-dash-section--full dc-dash-section--recent dc-animate-in dc-animate-delay-1" aria-labelledby="dash-closed">
+            <div class="dc-dash-section-head">
+                <h2 id="dash-closed" class="dc-dash-section-title">Recent / closed</h2>
+            </div>
+            <p class="dc-dash-section-sub">@o.ClosedPlans.Count recent item(s).</p>
+            @if (o.ClosedPlans.Count == 0)
+            {
+                <div class="dc-dash-empty dc-dash-empty--inset">
+                    <h3>Nothing in history yet</h3>
+                    <p>Closed and past plans will collect here over time.</p>
+                </div>
+            }
+            else
+            {
+                <div class="dc-grid dc-grid-2">
+                    @foreach (var c in o.ClosedPlans)
+                    {
+                        <div class="dc-card dc-card-pad" style="opacity: 0.95;">
+                            <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+                                <div class="dc-row" style="gap: 8px; align-items: center; flex-wrap: wrap;">
+                                    <span class="dc-pill">Closed</span>
+                                    <span class="dc-pill dc-pill--urgent">@UrgencyLabel(c.PlanDate)</span>
+                                </div>
+                                <span class="dc-muted" style="font-size: 0.85rem;">@FormatWhen(c.PlanDate, c.Time)</span>
+                            </div>
+                            <div class="dc-card-title-dash">@c.Title</div>
+                            <p class="dc-muted" style="margin: 12px 0 16px; font-size: 0.9rem;">@c.StatusLine</p>
+                            <a class="dc-btn dc-btn-secondary dc-btn-sm" href="@c.PrimaryAction.Href">@c.PrimaryAction.Label</a>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+        </div>
+    }
+
+    <div class="dc-spacer"></div>
+    <TrustSafetyStrip Title="Public meetups" CssClass="dc-trust-callout--compact">
+        Nytrova is for meeting in public: restaurants, cafes, venues, and other well-lit spaces. There's no rush; trust your instincts and bail if anything feels off.
+    </TrustSafetyStrip>
+</div>
+
+@code {
+    [Inject] private AuthenticationStateProvider Auth { get; set; } = default!;
+    [Inject] private IDashboardService DashboardService { get; set; } = default!;
+    [Inject] private IPlanRequestService PlanRequestService { get; set; } = default!;
+    [Inject] private IJSRuntime Js { get; set; } = default!;
+
+    private DashboardPageModel? dashboard;
+    private string? dashWithdrawError;
+    private string? dashWithdrawSuccess;
+    private int? withdrawingDashboardRequestId;
+    private bool onboardingDismissed;
+    private bool onboardingReadyToShow;
+    private bool isAuthenticated;
+
+    protected override async Task OnInitializedAsync()
+    {
+        dashWithdrawError = null;
+        dashWithdrawSuccess = null;
+        await ReloadDashboardAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || onboardingReadyToShow)
+        {
+            return;
+        }
+
+        var dismissedObj = await Js.InvokeAsync<object?>("nytrovaPrefs.get", "tip:dash:onboardingDismissed");
+        onboardingDismissed = dismissedObj is bool b && b;
+        onboardingReadyToShow = true;
+
+        if (dashboard is null && isAuthenticated)
+        {
+            await ReloadDashboardAsync();
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task DismissOnboardingAsync()
+    {
+        onboardingDismissed = true;
+        await Js.InvokeVoidAsync("nytrovaPrefs.set", "tip:dash:onboardingDismissed", true);
+    }
+
+    private async Task ReloadDashboardAsync()
+    {
+        var state = await Auth.GetAuthenticationStateAsync();
+        isAuthenticated = state.User.Identity?.IsAuthenticated == true;
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        dashboard = await DashboardService.GetPageModelAsync(userId);
+    }
+
+    private async Task WithdrawDashOutgoingAsync(int planRequestId)
+    {
+        dashWithdrawError = null;
+        dashWithdrawSuccess = null;
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        withdrawingDashboardRequestId = planRequestId;
+        try
+        {
+            var result = await PlanRequestService.WithdrawRequestAsync(planRequestId, userId);
+            if (!result.Ok)
+            {
+                dashWithdrawError = result.ErrorMessage;
+                return;
+            }
+
+            await ReloadDashboardAsync();
+            dashWithdrawSuccess = "Request withdrawn.";
+        }
+        finally
+        {
+            withdrawingDashboardRequestId = null;
+        }
+    }
+
+    private static string UrgencyLabel(DateOnly planDate)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (planDate == today) return "Tonight";
+        if (planDate == today.AddDays(1)) return "Tomorrow";
+        return planDate.ToString("MMM d");
+    }
+
+    /// <summary>ASCII-safe time line (avoids UTF-8 punctuation that can render incorrectly in some clients).</summary>
+    private static string FormatWhen(DateOnly date, TimeOnly time)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var dayPart = date == today ? "Today" : date == today.AddDays(1) ? "Tomorrow" : date.ToString("MMM d");
+        return $"{dayPart} at {time:h:mm tt}";
+    }
+
+    private static string RelativeTime(DateTime utc)
+    {
+        var span = DateTime.UtcNow - utc;
+        if (span.TotalMinutes < 1) return "just now";
+        if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes} min ago";
+        if (span.TotalHours < 24) return $"{(int)span.TotalHours}h ago";
+        if (span.TotalDays < 7) return $"{(int)span.TotalDays}d ago";
+        return utc.ToLocalTime().ToString("MMM d");
+    }
+
+    private static string OutgoingPill(PlanRequestStatus s) => s switch
+    {
+        PlanRequestStatus.Pending => "Pending",
+        PlanRequestStatus.Declined => "Declined",
+        PlanRequestStatus.Withdrawn => "Withdrawn",
+        _ => s.ToString()
+    };
+}

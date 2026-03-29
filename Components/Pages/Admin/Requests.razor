@@ -1,0 +1,80 @@
+@page "/admin/requests"
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+
+<SeoMeta DocumentTitle="Admin — Requests — Nytrova" MetaDescription="Nytrova admin requests." Robots="noindex, nofollow" />
+
+<h1 class="dc-h1" style="font-size: 1.6rem;">Plan requests</h1>
+
+@if (loading)
+{
+    <p class="dc-muted">Loading…</p>
+}
+else
+{
+    <div style="overflow:auto;">
+        <table class="dc-table">
+            <thead>
+                <tr>
+                    <th>Plan</th>
+                    <th>From</th>
+                    <th>Message</th>
+                    <th>Status</th>
+                    <th>When</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in rows)
+                {
+                    <tr>
+                        <td>@r.PostTitle</td>
+                        <td>@r.RequesterEmail</td>
+                        <td>@r.Message</td>
+                        <td>@r.Status</td>
+                        <td>@r.CreatedAt.ToLocalTime().ToString("g")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Inject] private ApplicationDbContext Db { get; set; } = default!;
+    [Inject] private UserManager<ApplicationUser> Users { get; set; } = default!;
+
+    private bool loading = true;
+    private List<Row> rows = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var reqs = await Db.PlanRequests.AsNoTracking()
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(200)
+            .ToListAsync();
+
+        var ids = reqs.Select(r => r.PlanId).Distinct().ToList();
+        var postTitles = await Db.Plans.AsNoTracking()
+            .Where(p => ids.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p.Title);
+
+        rows = new List<Row>();
+        foreach (var r in reqs)
+        {
+            var user = await Users.FindByIdAsync(r.RequestingUserId);
+            rows.Add(new Row(
+                postTitles.GetValueOrDefault(r.PlanId) ?? "Plan",
+                user?.Email ?? r.RequestingUserId,
+                r.Message,
+                r.Status,
+                r.CreatedAt));
+        }
+
+        loading = false;
+    }
+
+    private sealed record Row(string PostTitle, string RequesterEmail, string Message, PlanRequestStatus Status, DateTime CreatedAt);
+}

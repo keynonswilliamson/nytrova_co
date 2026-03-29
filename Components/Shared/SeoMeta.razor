@@ -1,0 +1,62 @@
+@inject IConfiguration Configuration
+
+<PageTitle>@DocumentTitle</PageTitle>
+<HeadContent>
+    <meta name="description" content="@MetaDescription" />
+    @if (Robots is not null)
+    {
+        <meta name="robots" content="@Robots" />
+    }
+    <meta property="og:title" content="@EffectiveOgTitle" />
+    <meta property="og:description" content="@EffectiveOgDescription" />
+    <meta property="og:type" content="@OgType" />
+    <meta property="og:site_name" content="Nytrova" />
+    @if (!string.IsNullOrEmpty(AbsoluteImageUrl))
+    {
+        <meta property="og:image" content="@AbsoluteImageUrl" />
+        <meta property="og:image:alt" content="Nytrova" />
+    }
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@EffectiveOgTitle" />
+    <meta name="twitter:description" content="@EffectiveOgDescription" />
+</HeadContent>
+
+@code {
+    /// <summary>Full string for the document &lt;title&gt; element.</summary>
+    [Parameter] public string DocumentTitle { get; set; } = "Nytrova";
+
+    [Parameter] public string MetaDescription { get; set; } = "";
+
+    [Parameter] public string? OpenGraphTitle { get; set; }
+
+    [Parameter] public string? OpenGraphDescription { get; set; }
+
+    [Parameter] public string OgType { get; set; } = "website";
+
+    /// <summary>Relative path for default OG image, e.g. images/branding/nytrova-mark.svg</summary>
+    [Parameter] public string OgImagePath { get; set; } = "images/branding/nytrova-mark.svg";
+
+    /// <summary>Optional robots directive (e.g. noindex for app-only pages).</summary>
+    [Parameter] public string? Robots { get; set; }
+
+    private string EffectiveOgTitle => string.IsNullOrWhiteSpace(OpenGraphTitle) ? DocumentTitle : OpenGraphTitle!;
+
+    private string EffectiveOgDescription => string.IsNullOrWhiteSpace(OpenGraphDescription)
+        ? MetaDescription
+        : OpenGraphDescription!;
+
+    private string? AbsoluteImageUrl
+    {
+        get
+        {
+            var origin = Configuration["Seo:PublicOrigin"]?.Trim().TrimEnd('/');
+            if (string.IsNullOrEmpty(origin))
+            {
+                return null;
+            }
+
+            var path = OgImagePath.TrimStart('/');
+            return $"{origin}/{path}";
+        }
+    }
+}

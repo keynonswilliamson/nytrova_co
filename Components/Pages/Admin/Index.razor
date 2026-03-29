@@ -1,0 +1,24 @@
+@page "/admin"
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+
+<SeoMeta DocumentTitle="Admin — Nytrova" MetaDescription="Nytrova admin." Robots="noindex, nofollow" />
+
+<div class="dc-kicker">Overview</div>
+<h1 class="dc-h1">Admin dashboard</h1>
+<p class="dc-lead">Keep an eye on the community—users, plans, and join requests.</p>
+
+<div class="dc-grid dc-grid-3" style="margin-top: 22px;">
+    <a class="dc-card dc-card-pad" href="/admin/users" style="text-decoration:none; color:inherit;">
+        <div class="dc-h3">Users</div>
+        <p class="dc-muted" style="margin:0;">Review accounts and roles.</p>
+    </a>
+    <a class="dc-card dc-card-pad" href="/admin/posts" style="text-decoration:none; color:inherit;">
+        <div class="dc-h3">Plans</div>
+        <p class="dc-muted" style="margin:0;">Moderate “Go out tonight” plans.</p>
+    </a>
+    <a class="dc-card dc-card-pad" href="/admin/requests" style="text-decoration:none; color:inherit;">
+        <div class="dc-h3">Join requests</div>
+        <p class="dc-muted" style="margin:0;">See join requests across the app.</p>
+    </a>
+</div>

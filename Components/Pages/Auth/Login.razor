@@ -1,0 +1,99 @@
+@page "/login"
+@attribute [AllowAnonymous]
+
+@using Microsoft.AspNetCore.Antiforgery
+@using Microsoft.AspNetCore.Http
+
+<SeoMeta DocumentTitle="Log in — Nytrova"
+          MetaDescription="Log in to Nytrova to browse tonight’s plans, manage your profile, and reply to plan requests."
+          OpenGraphTitle="Log in to Nytrova" />
+
+<div class="dc-container dc-section" style="max-width: 520px;">
+    <a href="/" class="dc-page-mark-link" aria-label="Nytrova home">
+        <img class="dc-brand-mark-img dc-brand-mark-img--page" src="images/branding/nytrova-mark.svg" width="512" height="512" alt="" />
+    </a>
+    <div class="dc-kicker">Welcome back</div>
+    <h1 class="dc-h1">Log in</h1>
+    <p class="dc-lead">Pick up where you left off—your plans, requests, and profile.</p>
+    <p class="dc-muted" style="margin: 0 0 4px; font-size: 0.92rem; max-width: 42ch;">
+        Nytrova is for respectful, <strong>public</strong> meetups—coffee, dinner, venues—not private homes on day one.
+    </p>
+
+    <div class="dc-card dc-card-pad" style="margin-top: 18px;">
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="dc-error" style="margin-bottom: 12px;">@errorMessage</div>
+        }
+
+        @if (string.IsNullOrEmpty(antiforgeryToken))
+        {
+            <p class="dc-muted">Loading sign-in… please refresh if this doesn’t clear.</p>
+        }
+        else
+        {
+            <form method="post" action="/Account/SignIn" data-enhanced-nav="false">
+                <input type="hidden" name="__RequestVerificationToken" value="@antiforgeryToken" />
+                <input type="hidden" name="ReturnUrl" value="@ResolvedReturnUrl" />
+
+                <div class="dc-field">
+                    <label class="dc-label" for="login-email">Email</label>
+                    <input id="login-email" class="dc-input" type="email" name="Email" autocomplete="username" required />
+                </div>
+
+                <div class="dc-field">
+                    <label class="dc-label" for="login-pass">Password</label>
+                    <input id="login-pass" class="dc-input" type="password" name="Password" autocomplete="current-password" required />
+                </div>
+
+                <label class="dc-row" style="margin-bottom: 14px; cursor: pointer;">
+                    <input type="checkbox" name="RememberMe" value="true" />
+                    <span class="dc-muted" style="font-weight:600;">Remember me</span>
+                </label>
+
+                <button type="submit" class="dc-btn dc-btn-primary dc-btn-block">Continue to my dashboard</button>
+            </form>
+        }
+
+        <p class="dc-muted" style="margin-top: 14px; margin-bottom: 0;">
+            New here? <a href="/register" class="dc-link">Create an account</a>
+        </p>
+    </div>
+</div>
+
+@code {
+    [Inject] private IAntiforgery Antiforgery { get; set; } = default!;
+    [Inject] private IHttpContextAccessor HttpContextAccessor { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "ReturnUrl")]
+    public string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    public string? ReturnUrlAlt { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? ErrorCode { get; set; }
+
+    private string? antiforgeryToken;
+    private string? errorMessage;
+
+    private string ResolvedReturnUrl =>
+        string.IsNullOrWhiteSpace(ReturnUrl) ? (ReturnUrlAlt ?? "") : ReturnUrl!;
+
+    protected override void OnInitialized()
+    {
+        var ctx = HttpContextAccessor.HttpContext;
+        if (ctx is not null)
+        {
+            antiforgeryToken = Antiforgery.GetAndStoreTokens(ctx).RequestToken;
+        }
+
+        errorMessage = ErrorCode switch
+        {
+            "invalid" => "We couldn’t sign you in. Check your email and password.",
+            "missing" => "Please enter your email and password.",
+            "session" => "Your session expired. Please try again.",
+            "badrequest" => "Something went wrong. Please try again.",
+            _ => null
+        };
+    }
+}

@@ -1,0 +1,767 @@
+@page "/tonight/{Id:int}"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+
+<SeoMeta DocumentTitle="Plan details - Nytrova"
+          MetaDescription="View a tonight plan on Nytrova."
+          Robots="noindex, nofollow" />
+
+@if (loading)
+{
+    <div class="dc-container dc-section">
+        <p class="dc-muted">Loading...</p>
+    </div>
+}
+else if (plan is null)
+{
+    <div class="dc-container dc-section">
+        <h1 class="dc-h1">Plan not found</h1>
+        <a class="dc-btn dc-btn-secondary" href="/tonight/browse">Back to browse</a>
+    </div>
+}
+else
+{
+    <div class="dc-container dc-section">
+        <div class="dc-kicker">Tonight</div>
+        <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+            <h1 class="dc-h1" style="margin-bottom: 4px;">@plan.Title</h1>
+            <span class="dc-pill">@StatusBadge</span>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(successMessage))
+        {
+            <div class="dc-card dc-card-pad" style="margin: 8px 0 14px; border: 1px solid rgba(16,185,129,.35); background: rgba(16,185,129,.08);">
+                <strong>@successMessage</strong>
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(lifecycleError))
+        {
+            <div class="dc-error" style="margin: 8px 0 14px;">@lifecycleError</div>
+        }
+
+        <div class="dc-tagrow" style="margin-bottom: 14px;">
+            <span class="dc-tag">@plan.City, @plan.State</span>
+            <span class="dc-tag">@plan.PlanDate.ToString("MMM d") - @plan.Time.ToString("h:mm tt")</span>
+            <span class="dc-tag">@plan.Budget</span>
+            <span class="dc-tag">@plan.VenueType</span>
+            <span class="dc-tag">@plan.Vibe</span>
+        </div>
+
+        <div class="dc-muted" style="margin-bottom: 16px;">Posted @RelativeTime(plan.CreatedAt) - @ActivityLine</div>
+
+        <div class="dc-split">
+            <div class="dc-card dc-card-pad">
+                <h2 class="dc-h2" style="font-size: 1.35rem;">About this plan</h2>
+                <p class="dc-muted" style="white-space: pre-wrap;">@plan.Description</p>
+                <div class="dc-divider"></div>
+                <p class="dc-muted" style="margin: 0;"><strong>Looking for:</strong> @plan.LookingFor</p>
+                <p class="dc-muted" style="margin: 8px 0 0;"><strong>Format:</strong> @FormatLabel</p>
+                <p class="dc-muted" style="margin: 8px 0 0;"><strong>Spots:</strong> @SpotsLabel</p>
+                @if (!string.IsNullOrWhiteSpace(plan.PreferencesNotes))
+                {
+                    <p class="dc-muted" style="margin: 8px 0 0;"><strong>Notes:</strong> @plan.PreferencesNotes</p>
+                }
+
+                <div style="margin-top: 16px;">
+                    @if (canRequest)
+                    {
+                        <button type="button" class="dc-btn dc-btn-primary" @onclick="OpenModal">Request to join</button>
+                    }
+                    else if (isOwner)
+                    {
+                        <p class="dc-muted" style="margin: 0;">You're hosting this plan. Use the host controls below to edit, pause, or respond to requests.</p>
+                    }
+                    else if (viewerRequestStatus == PlanRequestStatus.Accepted)
+                    {
+                        <div class="dc-card dc-card-pad" style="box-shadow: none; border: 1px solid rgba(16,185,129,.35); background: rgba(16,185,129,.08);">
+                            <div class="dc-row" style="justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap;">
+                                <div style="font-weight: 900;">Confirmed</div>
+                                <span class="dc-pill">You're in</span>
+                            </div>
+                            <div class="dc-tagrow" style="margin-top: 10px;">
+                                <span class="dc-tag"><strong>@plan.PlanDate.ToString("MMM d")</strong> - @plan.Time.ToString("h:mm tt")</span>
+                                <span class="dc-tag"><strong>@plan.City, @plan.State</strong></span>
+                                <span class="dc-tag">@plan.VenueType - @plan.Vibe</span>
+                            </div>
+
+                            <p class="dc-muted" style="margin: 12px 0 0;">
+                                Next steps: confirm the time and location above, meet in public, and keep it respectful. You can reference this page anytime.
+                            </p>
+                            <div class="dc-row" style="gap: 10px; margin-top: 12px; flex-wrap: wrap;">
+                                <a class="dc-btn dc-btn-secondary dc-btn-sm" href="/dashboard">Dashboard</a>
+                                <a class="dc-btn dc-btn-secondary dc-btn-sm" href="/requests">Requests</a>
+                            </div>
+                        </div>
+                    }
+                    else if (viewerRequestStatus == PlanRequestStatus.Declined)
+                    {
+                        <button type="button" class="dc-btn dc-btn-secondary" disabled>Declined</button>
+                        <p class="dc-muted" style="margin-top: 8px;">This host passed on your request. You can browse other plans.</p>
+                    }
+                    else if (alreadyRequested && pendingRequestId is int pid)
+                    {
+                        <p class="dc-muted" style="margin: 0 0 10px;"><strong style="color: var(--dc-ink);">Request pending</strong> - the host hasn't decided yet.</p>
+                        <button type="button" class="dc-btn dc-btn-secondary" disabled="@withdrawing" @onclick="() => WithdrawAsync(pid)">
+                            @(withdrawing ? "Withdrawing..." : "Withdraw request")
+                        </button>
+                        @if (!string.IsNullOrEmpty(withdrawError))
+                        {
+                            <p class="dc-error" style="margin-top: 8px;">@withdrawError</p>
+                        }
+                    }
+                    else
+                    {
+                        <button type="button" class="dc-btn dc-btn-secondary" disabled>Closed</button>
+                        <p class="dc-muted" style="margin-top: 8px;">@CannotRequestReason</p>
+                    }
+                </div>
+            </div>
+
+            <div class="dc-card dc-card-pad">
+                <div class="dc-row">
+                    <img class="dc-avatar" src="@(string.IsNullOrEmpty(host?.PhotoUrl) ? "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=200&q=80" : host!.PhotoUrl)" alt="" />
+                    <div>
+                        <div style="font-weight: 900; font-size: 1.1rem;">@host?.FirstName</div>
+                        <div class="dc-muted">@host?.City, @host?.State@(host?.Age is int a ? $" � {a}" : "")</div>
+                    </div>
+                </div>
+                <p class="dc-muted" style="margin-top: 12px;">@host?.Bio</p>
+                @if (!string.IsNullOrWhiteSpace(host?.Interests))
+                {
+                    <div class="dc-tagrow" style="margin-top: 12px;">
+                        @foreach (var tag in host!.Interests.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Take(6))
+                        {
+                            <span class="dc-tag">@tag</span>
+                        }
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(host?.Vibe))
+                {
+                    <div class="dc-tagrow" style="margin-top: 8px;">
+                        <span class="dc-tag">@host!.Vibe</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (isOwner && plan is not null)
+        {
+            <div class="dc-card dc-card-pad dc-card-premium" style="margin-top: 20px;">
+                <h2 class="dc-h2" style="font-size: 1.2rem; margin-bottom: 6px;">Host controls</h2>
+                <p class="dc-muted" style="margin: 0 0 14px;">
+                    <strong style="color: var(--dc-ink);">@hostPendingCount</strong> pending �
+                    <strong style="color: var(--dc-ink);">@acceptedJoinCount</strong> accepted �
+                    <strong style="color: var(--dc-ink);">@acceptedJoinCount/@maxJoinSlots</strong> spots filled �
+                    @HostStatusLine
+                </p>
+                <div class="dc-row" style="gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <a class="dc-btn dc-btn-secondary dc-btn-sm" href="/tonight/@plan.Id/edit">Edit plan</a>
+                    @if (plan.Status == PlanStatus.Active)
+                    {
+                        <button type="button" class="dc-btn dc-btn-secondary dc-btn-sm" disabled="@lifecycleBusy" @onclick="DeactivateOwnPlanAsync">@(lifecycleBusy ? "Working..." : "Deactivate plan")</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="dc-btn dc-btn-primary dc-btn-sm" disabled="@(lifecycleBusy || !HostCanReactivate)" @onclick="ReactivateOwnPlanAsync">@(lifecycleBusy ? "Working..." : "Reactivate plan")</button>
+                    }
+                </div>
+                @if (plan.Status == PlanStatus.Deactivated && !HostCanReactivate && !string.IsNullOrEmpty(HostReactivateBlockedHint))
+                {
+                    <p class="dc-muted" style="margin: 10px 0 0; font-size: 0.9rem;">@HostReactivateBlockedHint</p>
+                }
+            </div>
+
+            <div class="dc-card dc-card-pad" style="margin-top: 14px;">
+                <h2 class="dc-h2" style="font-size: 1.2rem; margin-bottom: 6px;">Requests for this plan</h2>
+                <p class="dc-muted" style="margin: 0 0 12px;">Respond quickly and keep it respectful�public meetups only.</p>
+
+                @if (!string.IsNullOrEmpty(hostRequestsError))
+                {
+                    <div class="dc-error" style="margin-bottom: 12px;">@hostRequestsError</div>
+                }
+
+                <div class="dc-grid dc-grid-2" style="align-items: start;">
+                    <div class="dc-card dc-card-pad" style="box-shadow: none;">
+                        <div class="dc-row" style="justify-content: space-between; align-items: baseline; gap: 10px;">
+                            <div style="font-weight: 900;">Pending</div>
+                            <span class="dc-pill">@(pendingIncoming.Count)</span>
+                        </div>
+
+                        @if (pendingIncoming.Count == 0)
+                        {
+                            <p class="dc-muted" style="margin: 10px 0 0;">No pending requests right now.</p>
+                        }
+                        else
+                        {
+                            @if (!HostAcceptsEnabled)
+                            {
+                                <p class="dc-muted" style="margin: 10px 0 0;">@HostAcceptsDisabledHint</p>
+                            }
+
+                            <div style="display: grid; gap: 12px; margin-top: 12px;">
+                                @foreach (var r in pendingIncoming)
+                                {
+                                    <div class="dc-card dc-card-pad" style="box-shadow: none; border: 1px solid color-mix(in srgb, var(--nytrova-purple-600) 14%, var(--dc-line)); background: color-mix(in srgb, white 96%, var(--nytrova-purple-600) 4%);">
+                                        <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+                                            <div>
+                                                <div class="dc-muted" style="font-size: 0.8rem;">Requested by</div>
+                                                <div style="font-weight: 900;">@r.RequesterName</div>
+                                                @if (r.ProfileComplete)
+                                                {
+                                                    <span class="dc-pill" style="padding: 6px 10px; font-size: 0.8rem; margin-top: 6px;">Profile complete</span>
+                                                }
+                                                <div class="dc-muted" style="font-size: 0.86rem;">@RelativeTime(r.CreatedAtUtc)</div>
+                                            </div>
+                                            <span class="dc-pill">Pending</span>
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(r.Message))
+                                        {
+                                            <p class="dc-muted" style="white-space: pre-wrap; margin: 10px 0 0;">@r.Message</p>
+                                        }
+                                        <div class="dc-row" style="gap: 10px; margin-top: 12px; flex-wrap: wrap;">
+                                            <button type="button" class="dc-btn dc-btn-primary dc-btn-sm"
+                                                    disabled="@(reviewingRequestId == r.Id || !HostAcceptsEnabled)"
+                                                    @onclick="() => ReviewIncomingAsync(r.Id, PlanRequestStatus.Accepted)">
+                                                @(reviewingRequestId == r.Id ? "Working..." : "Accept")
+                                            </button>
+                                            <button type="button" class="dc-btn dc-btn-secondary dc-btn-sm"
+                                                    disabled="@(reviewingRequestId == r.Id)"
+                                                    @onclick="() => ReviewIncomingAsync(r.Id, PlanRequestStatus.Declined)">
+                                                Decline
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="dc-card dc-card-pad" style="box-shadow: none;">
+                        <div class="dc-row" style="justify-content: space-between; align-items: baseline; gap: 10px;">
+                            <div style="font-weight: 900;">Confirmed guests</div>
+                            <span class="dc-pill">@(acceptedIncoming.Count)</span>
+                        </div>
+
+                        @if (acceptedIncoming.Count == 0)
+                        {
+                            <p class="dc-muted" style="margin: 10px 0 0;">No confirmed guests yet.</p>
+                        }
+                        else
+                        {
+                            <p class="dc-muted" style="margin: 10px 0 0;">Confirmed for @plan!.PlanDate.ToString("MMM d") � @plan!.Time.ToString("h:mm tt") � @plan!.City, @plan!.State</p>
+                            <div style="display: grid; gap: 12px; margin-top: 12px;">
+                                @foreach (var r in acceptedIncoming)
+                                {
+                                    <div class="dc-card dc-card-pad" style="box-shadow: none;">
+                                        <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+                                            <div>
+                                                <div class="dc-muted" style="font-size: 0.8rem;">Confirmed guest</div>
+                                                <div style="font-weight: 900;">@r.RequesterName</div>
+                                                @if (r.ProfileComplete)
+                                                {
+                                                    <span class="dc-pill" style="padding: 6px 10px; font-size: 0.8rem; margin-top: 6px;">Profile complete</span>
+                                                }
+                                                <div class="dc-muted" style="font-size: 0.86rem;">Confirmed � @RelativeTime(r.RespondedAtUtc ?? r.CreatedAtUtc)</div>
+                                            </div>
+                                            <span class="dc-pill">Confirmed</span>
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(r.Message))
+                                        {
+                                            <p class="dc-muted" style="white-space: pre-wrap; margin: 10px 0 0;">@r.Message</p>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        <div class="dc-spacer"></div>
+
+        <TrustSafetyStrip Title="Meet in public first">
+            Nytrova is built for respectful, public meetups�coffee shops, restaurants, venues, and well-lit places. Take your time, stay in control, and leave whenever you want.
+        </TrustSafetyStrip>
+
+        <div class="dc-spacer"></div>
+
+        <div class="dc-card dc-card-pad">
+            <h2 class="dc-h2" style="font-size: 1.35rem;">Suggested flow</h2>
+            <p class="dc-muted">@plan!.SuggestedPlanSummary</p>
+            <p class="dc-muted"><strong>Estimated total:</strong> @plan!.EstimatedCost</p>
+            <div class="dc-divider"></div>
+            <ol style="margin: 0; padding-left: 18px; color: var(--dc-ink-muted); display: grid; gap: 12px;">
+                @foreach (var s in steps.OrderBy(x => x.SortOrder))
+                {
+                    <li>
+                        <strong style="color: var(--dc-ink);">@s.Title</strong>
+                        @if (!string.IsNullOrWhiteSpace(s.TimeHint))
+                        {
+                            <span class="dc-pill" style="margin-left: 8px; font-size: 0.78rem;">@s.TimeHint</span>
+                        }
+                        <div>@s.Description</div>
+                    </li>
+                }
+            </ol>
+        </div>
+    </div>
+}
+
+@if (showModal)
+{
+    <div class="dc-modal-backdrop" @onclick="CloseModal">
+        <div class="dc-modal" @onclick:stopPropagation="true">
+            <h2 class="dc-h2" style="font-size: 1.25rem;">Send a join request</h2>
+            <p class="dc-muted">A short, kind note goes a long way. Keep it friendly and respect boundaries�no pressure, ever.</p>
+            @if (!string.IsNullOrEmpty(modalError))
+            {
+                <div class="dc-error" style="margin-bottom: 10px;">@modalError</div>
+            }
+            <div class="dc-field">
+                <label class="dc-label" for="msg">Message</label>
+                <textarea id="msg" class="dc-textarea" placeholder="A short hello: confirm you can meet in public, mention the vibe, and keep it kind." @bind="requestMessage" @bind:event="oninput"></textarea>
+            </div>
+            <div class="dc-row" style="justify-content: flex-end; gap: 10px;">
+                <button type="button" class="dc-btn dc-btn-secondary" @onclick="CloseModal">Cancel</button>
+                <button type="button" class="dc-btn dc-btn-primary" disabled="@sending" @onclick="SendRequestAsync">
+                    @(sending ? "Sending..." : "Send join request")
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    [SupplyParameterFromQuery(Name = "created")] public int? Created { get; set; }
+    [SupplyParameterFromQuery(Name = "saved")] public int? Saved { get; set; }
+    [SupplyParameterFromQuery(Name = "deactivated")] public int? Deactivated { get; set; }
+    [SupplyParameterFromQuery(Name = "reactivated")] public int? Reactivated { get; set; }
+
+    [Inject] private ApplicationDbContext Db { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider Auth { get; set; } = default!;
+    [Inject] private IPlanService PlanService { get; set; } = default!;
+    [Inject] private IPlanRequestService PlanRequestService { get; set; } = default!;
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+
+    private bool loading = true;
+    private Plan? plan;
+    private ApplicationUser? host;
+    private List<MockItineraryStep> steps = new();
+    private bool isOwner;
+    private bool alreadyRequested;
+    private int? pendingRequestId;
+    private bool canRequest;
+    private PlanRequestStatus? viewerRequestStatus;
+    private int acceptedJoinCount;
+    private int maxJoinSlots = 1;
+    private int hostPendingCount;
+    private List<HostIncomingRow> pendingIncoming = new();
+    private List<HostIncomingRow> acceptedIncoming = new();
+
+    private bool showModal;
+    private string requestMessage = "";
+    private string? modalError;
+    private bool sending;
+    private bool withdrawing;
+    private string? withdrawError;
+    private string? successMessage;
+    private string? lifecycleError;
+    private bool lifecycleBusy;
+    private string? hostRequestsError;
+    private int? reviewingRequestId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadAsync(clearFlash: true);
+    }
+
+    private async Task LoadAsync(bool clearFlash = true)
+    {
+        loading = true;
+        if (clearFlash)
+        {
+            successMessage = Created == 1 ? "Plan created. You're live in browse - watch your dashboard for join requests."
+                : Saved == 1 ? "Plan updated."
+                : Deactivated == 1 ? "Plan paused. It's hidden from browse and not taking new requests."
+                : Reactivated == 1 ? "Plan is live again and visible in browse."
+                : null;
+        }
+        lifecycleError = null;
+        isOwner = false;
+        alreadyRequested = false;
+        pendingRequestId = null;
+        canRequest = false;
+        viewerRequestStatus = null;
+        withdrawError = null;
+        hostPendingCount = 0;
+        pendingIncoming = new();
+        acceptedIncoming = new();
+        hostRequestsError = null;
+        reviewingRequestId = null;
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        plan = await PlanService.GetPlanForDetailsAsync(Id, userId, today);
+        if (plan is null)
+        {
+            loading = false;
+            return;
+        }
+
+        host = await Db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == plan.OwnerUserId);
+        steps = await Db.MockItinerarySteps.AsNoTracking().Where(s => s.PlanId == Id).ToListAsync();
+
+        var eligibility = await PlanRequestService.GetEligibilityAsync(userId, plan);
+        isOwner = eligibility.IsOwner;
+        alreadyRequested = eligibility.AlreadyRequested;
+        pendingRequestId = eligibility.PendingRequestId;
+        canRequest = eligibility.CanRequest;
+        acceptedJoinCount = eligibility.AcceptedJoinCount;
+        maxJoinSlots = eligibility.MaxJoinSlots;
+
+        if (!isOwner && !string.IsNullOrEmpty(userId))
+        {
+            viewerRequestStatus = await Db.PlanRequests.AsNoTracking()
+                .Where(r => r.PlanId == Id && r.RequestingUserId == userId)
+                .OrderByDescending(r => r.Id)
+                .Select(r => (PlanRequestStatus?)r.Status)
+                .FirstOrDefaultAsync();
+        }
+
+        if (isOwner)
+        {
+            hostPendingCount = await Db.PlanRequests.AsNoTracking()
+                .CountAsync(r => r.PlanId == Id && r.Status == PlanRequestStatus.Pending);
+
+            var raw = await Db.PlanRequests.AsNoTracking()
+                .Where(r => r.PlanId == Id && (r.Status == PlanRequestStatus.Pending || r.Status == PlanRequestStatus.Accepted))
+                .OrderByDescending(r => r.CreatedAt)
+                .Take(30)
+                .Select(r => new
+                {
+                    r.Id,
+                    r.RequestingUserId,
+                    r.Message,
+                    r.Status,
+                    r.CreatedAt,
+                    r.RespondedAt
+                })
+                .ToListAsync();
+
+            var requesterIds = raw.Select(x => x.RequestingUserId).Distinct().ToList();
+            var requesterMeta = requesterIds.Count == 0
+                ? new Dictionary<string, (string FirstName, bool ProfileComplete)>()
+                : await Db.Users.AsNoTracking()
+                    .Where(u => requesterIds.Contains(u.Id))
+                    .ToDictionaryAsync(u => u.Id, u => (FirstName: u.FirstName ?? "", ProfileComplete: u.ProfileComplete));
+
+            var rows = raw.Select(x =>
+            {
+                var meta = requesterMeta.GetValueOrDefault(x.RequestingUserId);
+                var display = string.IsNullOrWhiteSpace(meta.FirstName) ? "Member" : meta.FirstName;
+                return new HostIncomingRow(
+                    x.Id,
+                    display,
+                    x.Message,
+                    x.Status,
+                    x.CreatedAt,
+                    x.RespondedAt,
+                    meta.ProfileComplete);
+            }).ToList();
+
+            pendingIncoming = rows
+                .Where(x => x.Status == PlanRequestStatus.Pending)
+                .OrderByDescending(x => x.CreatedAtUtc)
+                .ToList();
+            acceptedIncoming = rows
+                .Where(x => x.Status == PlanRequestStatus.Accepted)
+                .OrderByDescending(x => x.RespondedAtUtc ?? x.CreatedAtUtc)
+                .ToList();
+        }
+
+        loading = false;
+    }
+
+    private string StatusBadge
+    {
+        get
+        {
+            if (isOwner)
+            {
+                return plan?.Status == PlanStatus.Deactivated ? "Paused" : "Your Plan";
+            }
+            if (viewerRequestStatus == PlanRequestStatus.Accepted) return "Accepted";
+            if (alreadyRequested) return "Request pending";
+            if (canRequest) return "Open";
+            return "Closed";
+        }
+    }
+
+    private string HostStatusLine
+    {
+        get
+        {
+            if (plan is null) return "";
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            if (plan.PlanDate < today) return "Past";
+            if (acceptedJoinCount >= maxJoinSlots) return "Full";
+            return plan.Status == PlanStatus.Active ? "Active" : "Paused";
+        }
+    }
+
+    private bool HostAcceptsEnabled => plan?.Status == PlanStatus.Active && acceptedJoinCount < maxJoinSlots;
+
+    private string HostAcceptsDisabledHint
+    {
+        get
+        {
+            if (plan is null) return "";
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            if (plan.PlanDate < today) return "This plan is in the past, so you can�t accept new guests.";
+            if (acceptedJoinCount >= maxJoinSlots) return "You�re at capacity. Decline pending requests or create a new plan.";
+            if (plan.Status != PlanStatus.Active) return "This plan is paused. Reactivate it to accept someone.";
+            return "Accept is unavailable right now.";
+        }
+    }
+
+    private bool HostCanReactivate =>
+        plan is { Status: PlanStatus.Deactivated, PlanDate: var d }
+        && d >= DateOnly.FromDateTime(DateTime.Today)
+        && acceptedJoinCount < maxJoinSlots;
+
+    private string? HostReactivateBlockedHint
+    {
+        get
+        {
+            if (plan is not { Status: PlanStatus.Deactivated } p) return null;
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            if (p.PlanDate < today) return "This plan�s date has passed�post a new plan to go live.";
+            if (acceptedJoinCount >= maxJoinSlots) return "This plan is full. Free a spot before reactivating.";
+            return null;
+        }
+    }
+
+    private string FormatLabel => plan is null
+        ? ""
+        : plan.IsGroupOpen
+            ? $"Group (up to {maxJoinSlots} joiners)"
+            : "One-on-one (first accept closes the plan)";
+
+    private string SpotsLabel => plan?.IsGroupOpen == true
+        ? $"{acceptedJoinCount} of {maxJoinSlots} join spots filled"
+        : acceptedJoinCount >= 1
+            ? "The host has already accepted someone for this one-on-one plan."
+            : "1 joiner � first accepted match closes the plan.";
+
+    private string ActivityLine => plan is null
+        ? ""
+        : $"{acceptedJoinCount} accepted � {(maxJoinSlots - acceptedJoinCount > 0 ? "Open spots left" : "At capacity")}";
+
+    private string CannotRequestReason
+    {
+        get
+        {
+            if (plan is null) return "This plan isn�t taking new requests right now.";
+            if (viewerRequestStatus == PlanRequestStatus.Accepted) return "You're already accepted for this plan.";
+            if (viewerRequestStatus == PlanRequestStatus.Declined) return "This request was declined. Browse other plans to send a new note.";
+            if (alreadyRequested) return "Your request is still pending.";
+            if (plan.Status != PlanStatus.Active) return "This plan is paused and not taking new requests.";
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            if (plan.PlanDate < today) return "This plan�s date has passed.";
+            if (acceptedJoinCount >= maxJoinSlots) return "This plan is full right now.";
+            return "This plan isn�t taking new requests right now.";
+        }
+    }
+
+    private static string RelativeTime(DateTime utc)
+    {
+        var span = DateTime.UtcNow - utc;
+        if (span.TotalMinutes < 1) return "just now";
+        if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes} min ago";
+        if (span.TotalHours < 24) return $"{(int)span.TotalHours}h ago";
+        if (span.TotalDays < 7) return $"{(int)span.TotalDays}d ago";
+        return utc.ToLocalTime().ToString("MMM d");
+    }
+
+    private void OpenModal()
+    {
+        modalError = null;
+        requestMessage = "";
+        showModal = true;
+    }
+
+    private void CloseModal()
+    {
+        showModal = false;
+    }
+
+    private async Task SendRequestAsync()
+    {
+        modalError = null;
+        if (string.IsNullOrWhiteSpace(requestMessage))
+        {
+            modalError = "Please add a short message.";
+            return;
+        }
+
+        if (requestMessage.Length > 900)
+        {
+            modalError = "Please keep your message a bit shorter.";
+            return;
+        }
+
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId) || plan is null)
+        {
+            return;
+        }
+
+        sending = true;
+        try
+        {
+            var result = await PlanRequestService.SubmitRequestAsync(userId, plan.Id, requestMessage);
+            if (!result.Ok)
+            {
+                modalError = result.ErrorMessage;
+                return;
+            }
+
+            showModal = false;
+            await LoadAsync(clearFlash: false);
+            successMessage = "Request sent. Check Dashboard -> Requests you sent for updates.";
+        }
+        finally
+        {
+            sending = false;
+        }
+    }
+
+    private async Task WithdrawAsync(int planRequestId)
+    {
+        withdrawError = null;
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        withdrawing = true;
+        try
+        {
+            var result = await PlanRequestService.WithdrawRequestAsync(planRequestId, userId);
+            if (!result.Ok)
+            {
+                withdrawError = result.ErrorMessage;
+                return;
+            }
+
+            await LoadAsync(clearFlash: false);
+            successMessage = "Request withdrawn. You can send a new one if the plan is still open.";
+        }
+        finally
+        {
+            withdrawing = false;
+        }
+    }
+
+    private async Task DeactivateOwnPlanAsync()
+    {
+        lifecycleError = null;
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId) || plan is null)
+        {
+            return;
+        }
+
+        lifecycleBusy = true;
+        try
+        {
+            var result = await PlanService.DeactivatePlanAsync(plan.Id, userId);
+            if (!result.Ok)
+            {
+                lifecycleError = result.ErrorMessage;
+                return;
+            }
+
+            Nav.NavigateTo($"/tonight/{plan.Id}?deactivated=1");
+        }
+        finally
+        {
+            lifecycleBusy = false;
+        }
+    }
+
+    private async Task ReactivateOwnPlanAsync()
+    {
+        lifecycleError = null;
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId) || plan is null)
+        {
+            return;
+        }
+
+        lifecycleBusy = true;
+        try
+        {
+            var result = await PlanService.ReactivatePlanAsync(plan.Id, userId);
+            if (!result.Ok)
+            {
+                lifecycleError = result.ErrorMessage;
+                return;
+            }
+
+            Nav.NavigateTo($"/tonight/{plan.Id}?reactivated=1");
+        }
+        finally
+        {
+            lifecycleBusy = false;
+        }
+    }
+
+    private async Task ReviewIncomingAsync(int planRequestId, PlanRequestStatus status)
+    {
+        hostRequestsError = null;
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        reviewingRequestId = planRequestId;
+        try
+        {
+            var result = await PlanRequestService.ReviewRequestAsync(userId, planRequestId, status);
+            if (!result.Ok)
+            {
+                hostRequestsError = result.ErrorMessage;
+                return;
+            }
+
+            await LoadAsync(clearFlash: false);
+        }
+        finally
+        {
+            reviewingRequestId = null;
+        }
+    }
+
+    private sealed record HostIncomingRow(
+        int Id,
+        string RequesterName,
+        string Message,
+        PlanRequestStatus Status,
+        DateTime CreatedAtUtc,
+        DateTime? RespondedAtUtc,
+        bool ProfileComplete);
+}

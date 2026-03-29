@@ -1,0 +1,123 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+
+@using System.Security.Claims
+
+@inject AuthenticationStateProvider Auth
+@inject IDashboardService DashboardService
+@inject NavigationManager Nav
+
+<div class="dc-page">
+    <header class="dc-topbar">
+        <div class="dc-container dc-topbar-inner">
+            <a class="dc-brandmark dc-brandmark-nav" href="/" aria-label="Nytrova home">
+                <img class="nyt-brand-icon dc-nav-brand-icon" src="images/branding/nytrova-icon.svg" width="512" height="512" alt="" />
+                <span class="nyt-brand-name dc-brandmark-wordmark">Nytrova</span>
+            </a>
+            <nav class="dc-nav" aria-label="Primary">
+                <a href="/how-it-works">How it works</a>
+                <a href="/about">About</a>
+                <AuthorizeView>
+                    <Authorized>
+                        <a href="/dashboard">Dashboard</a>
+                        <a href="/tonight/browse">Browse tonight</a>
+                        <a href="/requests" class="dc-row" style="gap: 8px; align-items: center;">
+                            <span>Join requests</span>
+                            @if (pendingIncomingCount > 0)
+                            {
+                                <span class="dc-pill" style="padding: 6px 10px; font-size: 0.8rem;">@pendingIncomingCount</span>
+                            }
+                        </a>
+                        <a href="/profile">Profile</a>
+                        <AuthorizeView Roles="Admin" Context="adminAuth">
+                            <Authorized>
+                                <a href="/admin">Admin</a>
+                            </Authorized>
+                        </AuthorizeView>
+                        <LogoutChip />
+                    </Authorized>
+                    <NotAuthorized>
+                        <a href="/login">Log in</a>
+                        <a class="dc-btn dc-btn-primary dc-btn-sm" href="/register">Join</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        @Body
+    </main>
+
+    <footer class="dc-footer">
+        <div class="dc-container dc-footer-grid">
+            <div class="dc-footer-lead">
+                <a class="dc-footer-logo dc-footer-logo--full nyt-brand-logo" href="/" aria-label="Nytrova home">
+                    <img class="dc-footer-logo-img" src="images/branding/nytrova-logo.svg" width="1200" height="360" alt="Nytrova — Make Tonight Mean Something" />
+                </a>
+                <a class="dc-footer-logo dc-footer-logo--compact" href="/" aria-label="Nytrova home">
+                    <img class="nyt-brand-mark" src="images/branding/nytrova-icon.svg" width="512" height="512" alt="" />
+                    <span class="nyt-brand-name nyt-brand-name--footer">Nytrova</span>
+                </a>
+                <p class="dc-muted dc-footer-tagline">
+                    Real plans, warm energy, and nights that feel human—never stiff or transactional.
+                </p>
+            </div>
+            <div class="dc-footer-col">
+                <div class="dc-h3">Explore</div>
+                <div class="dc-footer-links">
+                    <a class="dc-muted" href="/how-it-works">How it works</a>
+                    <a class="dc-muted" href="/tonight/browse">Go out tonight</a>
+                    <a class="dc-muted" href="/about">About</a>
+                </div>
+            </div>
+            <div class="dc-footer-col">
+                <div class="dc-h3">Account</div>
+                <div class="dc-footer-links">
+                    <a class="dc-muted" href="/login">Log in</a>
+                    <a class="dc-muted" href="/register">Create account</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</div>
+
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">🗙</a>
+</div>
+
+@code {
+    private int pendingIncomingCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        await RefreshPendingIncomingCountAsync();
+    }
+
+    private async void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        await RefreshPendingIncomingCountAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RefreshPendingIncomingCountAsync()
+    {
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            pendingIncomingCount = 0;
+            return;
+        }
+
+        pendingIncomingCount = await DashboardService.GetPendingIncomingRequestCountAsync(userId);
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

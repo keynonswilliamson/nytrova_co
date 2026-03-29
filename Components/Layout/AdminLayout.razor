@@ -1,0 +1,23 @@
+@inherits LayoutComponentBase
+@attribute [Authorize(Roles = "Admin")]
+
+<div class="dc-admin-shell">
+    <aside class="dc-admin-nav">
+        <a class="dc-brandmark dc-brandmark-compact" href="/admin" aria-label="Admin overview" style="margin-bottom: 14px;">
+            <img class="dc-brand-mark-img" src="images/branding/nytrova-mark.svg" width="512" height="512" alt="" />
+            <span class="dc-brandmark-name">Admin</span>
+        </a>
+        <nav aria-label="Admin">
+            <a href="/admin">Overview</a>
+            <a href="/admin/users">Users</a>
+            <a href="/admin/posts">Plans</a>
+            <a href="/admin/requests">Join requests</a>
+            <a href="/admin/settings">Settings</a>
+        </nav>
+        <div class="dc-divider"></div>
+        <a class="dc-muted" href="/dashboard" style="display:block; padding:10px 12px;">← Back to app</a>
+    </aside>
+    <section class="dc-admin-main">
+        @Body
+    </section>
+</div>

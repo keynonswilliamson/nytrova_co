@@ -1,0 +1,259 @@
+@page "/requests"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+
+<SeoMeta DocumentTitle="Plan requests — Nytrova"
+          MetaDescription="Manage plan join requests on Nytrova."
+          Robots="noindex, nofollow" />
+
+<div class="dc-container dc-section">
+    <div class="dc-kicker">Connections</div>
+    <h1 class="dc-h1">Plan requests</h1>
+    <p class="dc-lead">Short, respectful messages—public meetups only. Accept or decline with care; no one owes a yes.</p>
+
+    <TrustSafetyStrip Title="Safety first" ShowPlaceholders="true" CssClass="dc-trust-callout--compact">
+        If someone makes you uncomfortable, you can decline or stop replying. Formal report and block tools are on the roadmap—until then, prioritize your comfort and meet in public places.
+    </TrustSafetyStrip>
+
+    @if (!string.IsNullOrEmpty(actionError))
+    {
+        <div class="dc-error dc-animate-in" style="margin-top: 16px;">@actionError</div>
+    }
+    @if (!string.IsNullOrEmpty(withdrawSuccess))
+    {
+        <div class="dc-card dc-card-pad dc-animate-in" style="margin-top: 12px; border: 1px solid rgba(16,185,129,.35); background: rgba(16,185,129,.08);">
+            <strong>@withdrawSuccess</strong>
+        </div>
+    }
+
+    <div class="dc-grid dc-grid-2" style="margin-top: 22px;">
+        <div class="dc-card dc-card-pad dc-card-premium">
+            <h2 class="dc-h2" style="font-size: 1.25rem;">Incoming to your posts</h2>
+            @if (incoming.Count == 0)
+            {
+                <div class="dc-empty-state" style="margin-top: 14px;">
+                    <div class="dc-empty-icon" aria-hidden="true">◎</div>
+                    <h3>All quiet—for now</h3>
+                    <p>When someone likes your plan, their message will land here. Keep a plan live so people can find you.</p>
+                    <a class="dc-btn dc-btn-secondary dc-btn-sm" href="/tonight/create">Refresh my plan</a>
+                </div>
+            }
+            else
+            {
+                <div style="display: grid; gap: 14px;">
+                    @foreach (var r in incoming)
+                    {
+                        <div class="dc-card dc-card-pad" style="box-shadow: none;">
+                            <div class="dc-muted" style="font-size: 0.85rem;">@r.CreatedAt.ToLocalTime().ToString("g")</div>
+                            <div style="font-weight: 900;">@r.PostTitle</div>
+                            <div class="dc-muted" style="font-size: 0.9rem; margin-top: 4px;">@r.CapacityHint</div>
+                            <div class="dc-muted">From <strong style="color: var(--dc-ink);">@r.FromName</strong></div>
+                            <p class="dc-muted" style="white-space: pre-wrap;">@r.Message</p>
+                            @if (r.Status == PlanRequestStatus.Pending)
+                            {
+                                <div class="dc-row" style="gap: 10px;">
+                                    <button type="button" class="dc-btn dc-btn-primary dc-btn-sm" @onclick="() => SetStatusAsync(r.Id, PlanRequestStatus.Accepted)">Accept</button>
+                                    <button type="button" class="dc-btn dc-btn-secondary dc-btn-sm" @onclick="() => SetStatusAsync(r.Id, PlanRequestStatus.Declined)">Decline</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="dc-pill">@StatusLabel(r.Status)</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="dc-card dc-card-pad dc-card-premium">
+            <h2 class="dc-h2" style="font-size: 1.25rem;">Sent by you</h2>
+            @if (outgoing.Count == 0)
+            {
+                <div class="dc-empty-state" style="margin-top: 14px;">
+                    <div class="dc-empty-icon" aria-hidden="true">→</div>
+                    <h3>No notes sent yet</h3>
+                    <p>Browse tonight’s plans and send a short, friendly hello when something feels right.</p>
+                    <a class="dc-btn dc-btn-primary dc-btn-sm" href="/tonight/browse">Find a plan</a>
+                </div>
+            }
+            else
+            {
+                <div style="display: grid; gap: 14px;">
+                    @foreach (var r in outgoing)
+                    {
+                        <div class="dc-card dc-card-pad" style="box-shadow: none;">
+                            <div class="dc-muted" style="font-size: 0.85rem;">@r.CreatedAt.ToLocalTime().ToString("g")</div>
+                            <div style="font-weight: 900;">@r.PostTitle</div>
+                            <p class="dc-muted" style="white-space: pre-wrap;">@r.Message</p>
+                            <span class="dc-pill">@StatusLabel(r.Status)</span>
+                            @if (r.Status == PlanRequestStatus.Accepted)
+                            {
+                                <p class="dc-muted" style="margin: 10px 0 0;">Confirmed — open the plan details to double-check time and location.</p>
+                            }
+                            <div class="dc-row" style="margin-top: 10px; gap: 10px; flex-wrap: wrap;">
+                                <a class="dc-btn dc-btn-secondary dc-btn-sm" href="/tonight/@r.PlanId">@(r.Status == PlanRequestStatus.Accepted ? "View details" : "View plan")</a>
+                                @if (r.Status == PlanRequestStatus.Pending)
+                                {
+                                    <button type="button" class="dc-btn dc-btn-secondary dc-btn-sm" disabled="@(withdrawingOutgoingId == r.Id)" @onclick="() => WithdrawOutgoingAsync(r.Id)">
+                                        @(withdrawingOutgoingId == r.Id ? "Withdrawing…" : "Withdraw request")
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Inject] private ApplicationDbContext Db { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider Auth { get; set; } = default!;
+    [Inject] private IPlanRequestService PlanRequestService { get; set; } = default!;
+
+    private List<RequestRow> incoming = new();
+    private List<OutgoingRow> outgoing = new();
+    private string? actionError;
+    private string? withdrawSuccess;
+    private int? withdrawingOutgoingId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        actionError = null;
+        withdrawSuccess = null;
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        var myPlanIds = await Db.Plans.Where(p => p.OwnerUserId == userId).Select(p => p.Id).ToListAsync();
+
+        var inc = await Db.PlanRequests
+            .Where(r => myPlanIds.Contains(r.PlanId))
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(40)
+            .ToListAsync();
+
+        var planMeta = await Db.Plans.AsNoTracking()
+            .Where(p => myPlanIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p);
+
+        var acceptedByPlan = await Db.PlanRequests.AsNoTracking()
+            .Where(r => myPlanIds.Contains(r.PlanId) && r.Status == PlanRequestStatus.Accepted)
+            .GroupBy(r => r.PlanId)
+            .Select(g => new { g.Key, Cnt = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Cnt);
+
+        var requesterIds = inc.Select(r => r.RequestingUserId).Distinct().ToList();
+        var nameByUser = await Db.Users.AsNoTracking()
+            .Where(u => requesterIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.FirstName);
+
+        incoming = inc.Select(r =>
+        {
+            var pl = planMeta.GetValueOrDefault(r.PlanId);
+            var title = pl?.Title ?? "Plan";
+            var cap = pl is null ? 1 : Math.Max(1, pl.MaxParticipants);
+            var acc = acceptedByPlan.GetValueOrDefault(r.PlanId);
+            var hint = pl?.IsGroupOpen == true
+                ? $"Group · {acc}/{cap} spots filled · accepting until full"
+                : "One-on-one · first accept closes the plan and declines other pending requests";
+            return new RequestRow(
+                r.Id,
+                r.CreatedAt,
+                title,
+                hint,
+                nameByUser.GetValueOrDefault(r.RequestingUserId) ?? "Member",
+                r.Message,
+                r.Status);
+        }).ToList();
+
+        var outList = await Db.PlanRequests
+            .AsNoTracking()
+            .Where(r => r.RequestingUserId == userId)
+            .OrderByDescending(r => r.CreatedAt)
+            .Take(40)
+            .ToListAsync();
+
+        outgoing = new List<OutgoingRow>();
+        foreach (var r in outList)
+        {
+            var title = await Db.Plans.AsNoTracking().Where(p => p.Id == r.PlanId).Select(p => p.Title).FirstOrDefaultAsync();
+            outgoing.Add(new OutgoingRow(r.Id, r.PlanId, r.CreatedAt, title ?? "Plan", r.Message, r.Status));
+        }
+    }
+
+    private async Task SetStatusAsync(int requestId, PlanRequestStatus status)
+    {
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        var result = await PlanRequestService.ReviewRequestAsync(userId, requestId, status);
+        if (!result.Ok)
+        {
+            actionError = result.ErrorMessage;
+            return;
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task WithdrawOutgoingAsync(int planRequestId)
+    {
+        actionError = null;
+        withdrawSuccess = null;
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        withdrawingOutgoingId = planRequestId;
+        try
+        {
+            var result = await PlanRequestService.WithdrawRequestAsync(planRequestId, userId);
+            if (!result.Ok)
+            {
+                actionError = result.ErrorMessage;
+                return;
+            }
+
+            await ReloadAsync();
+            withdrawSuccess = "Request withdrawn.";
+        }
+        finally
+        {
+            withdrawingOutgoingId = null;
+        }
+    }
+
+    private static string StatusLabel(PlanRequestStatus s) => s switch
+    {
+        PlanRequestStatus.Pending => "Pending",
+        PlanRequestStatus.Accepted => "Accepted",
+        PlanRequestStatus.Declined => "Declined",
+        PlanRequestStatus.Withdrawn => "Withdrawn",
+        _ => s.ToString()
+    };
+
+    private sealed record RequestRow(int Id, DateTime CreatedAt, string PostTitle, string CapacityHint, string FromName, string Message, PlanRequestStatus Status);
+
+    private sealed record OutgoingRow(int Id, int PlanId, DateTime CreatedAt, string PostTitle, string Message, PlanRequestStatus Status);
+}

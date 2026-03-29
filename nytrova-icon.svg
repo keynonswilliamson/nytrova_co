@@ -1,0 +1,38 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="64" y1="64" x2="448" y2="448" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B214A"></stop>
+      <stop offset="100%" stop-color="#0B1220"></stop>
+    </linearGradient>
+
+    <linearGradient id="iconGradient" x1="200" y1="120" x2="320" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D4A373"></stop>
+      <stop offset="42%" stop-color="#B388FF"></stop>
+      <stop offset="100%" stop-color="#6D28D9"></stop>
+    </linearGradient>
+  </defs>
+
+  <rect x="64" y="64" width="384" height="384" rx="72" fill="url(#bg)"></rect>
+
+  <path d="M208 136
+       H304
+       C304 180 286 203 266 224
+       C286 245 304 268 304 312
+       H208
+       C208 268 226 245 246 224
+       C226 203 208 180 208 136Z" stroke="url(#iconGradient)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+
+  <path d="M246 224 L256 234 L266 224" stroke="url(#iconGradient)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+
+  <path d="M232 300
+       C248 290 264 290 280 300
+       C286 304 290 310 292 318
+       H220
+       C222 310 226 304 232 300Z" fill="#7C3AED"></path>
+
+  <path d="M256 164
+       C260 172 266 178 274 182
+       C266 186 260 192 256 200
+       C252 192 246 186 238 182
+       C246 178 252 172 256 164Z" fill="#F4C542"></path>
+</svg>

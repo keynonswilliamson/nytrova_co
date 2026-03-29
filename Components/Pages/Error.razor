@@ -1,0 +1,36 @@
+@page "/Error"
+@using System.Diagnostics
+
+<SeoMeta DocumentTitle="Something went wrong — Nytrova"
+          MetaDescription="An error occurred on Nytrova."
+          Robots="noindex, nofollow" />
+
+<div class="dc-container dc-section" style="max-width: 640px;">
+    <a href="/" class="dc-page-mark-link" aria-label="Nytrova home">
+        <img class="dc-brand-mark-img dc-brand-mark-img--page" src="images/branding/nytrova-mark.svg" width="512" height="512" alt="" />
+    </a>
+    <div class="dc-kicker">Nytrova</div>
+    <h1 class="dc-h1">We hit a snag</h1>
+    <p class="dc-lead">Something unexpected happened while loading this page. Try a refresh—if it keeps happening, come back in a few minutes.</p>
+    @if (ShowRequestId)
+    {
+        <p class="dc-muted" style="font-size: 0.9rem;">
+            <strong>Request ID:</strong> <code style="word-break: break-all;">@RequestId</code>
+        </p>
+    }
+    <div class="dc-row" style="margin-top: 20px; gap: 10px; flex-wrap: wrap;">
+        <a class="dc-btn dc-btn-primary" href="/">Back home</a>
+        <a class="dc-btn dc-btn-secondary" href="/dashboard">Dashboard</a>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

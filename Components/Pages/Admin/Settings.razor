@@ -1,0 +1,10 @@
+@page "/admin/settings"
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+
+<SeoMeta DocumentTitle="Admin — Settings — Nytrova" MetaDescription="Nytrova admin settings." Robots="noindex, nofollow" />
+
+<h1 class="dc-h1" style="font-size: 1.6rem;">Settings</h1>
+<p class="dc-muted">
+    This MVP keeps configuration in <code>appsettings.json</code> and the database connection string. For production, move secrets to a secure store and enable email confirmation if you want verified addresses.
+</p>

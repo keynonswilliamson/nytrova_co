@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+This file is used by the publish/package process of your Web project. You can customize the behavior of this process
+by editing this MSBuild file. In order to learn more about this please visit https://go.microsoft.com/fwlink/?LinkID=208121. 
+-->
+<Project>
+  <PropertyGroup>
+    <TimeStampOfAssociatedLegacyPublishXmlFile />
+    <History>True|2026-03-29T04:38:12.3386327Z||;True|2026-03-26T00:35:13.7441793-04:00||;True|2026-03-25T19:21:09.6333382-04:00||;False|2026-03-25T19:19:43.5953473-04:00||;True|2026-03-24T02:47:37.8265782-04:00||;True|2026-03-23T16:20:28.3389371-04:00||;True|2026-03-23T10:55:31.4965634-04:00||;</History>
+    <LastFailureDetails />
+  </PropertyGroup>
+  <ItemGroup>
+    <AzureDBConnectionStrings Include="REDACTED" />
+    <AzureDBConnectionStrings Include="Server=tcp:nytrova-sql.database.windows.net,1433;Initial Catalog=nytrova-db;Persist Security Info=False;User ID=CloudSA758b7bde;Password=Gr33nPudd!ng;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=False;Connection Timeout=30" />
+  </ItemGroup>
+</Project>

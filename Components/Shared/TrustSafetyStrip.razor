@@ -1,0 +1,24 @@
+<div class="dc-trust-callout @CssClass">
+    @if (!string.IsNullOrEmpty(Title))
+    {
+        <div class="dc-trust-callout__title">@Title</div>
+    }
+    @if (ChildContent is not null)
+    {
+        <p class="dc-trust-callout__body">@ChildContent</p>
+    }
+    @if (ShowPlaceholders)
+    {
+        <div class="dc-trust-callout__placeholders" aria-label="Safety tools coming soon">
+            <span class="dc-trust-placeholder" title="Coming in a future release">Report</span>
+            <span class="dc-trust-placeholder" title="Coming in a future release">Block</span>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public bool ShowPlaceholders { get; set; }
+    [Parameter] public string? CssClass { get; set; }
+}

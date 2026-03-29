@@ -1,0 +1,87 @@
+@page "/admin/posts"
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+@rendermode InteractiveServer
+
+@using Microsoft.EntityFrameworkCore
+
+<SeoMeta DocumentTitle="Admin — Plans — Nytrova" MetaDescription="Nytrova admin plans." Robots="noindex, nofollow" />
+
+<h1 class="dc-h1" style="font-size: 1.6rem;">Tonight plans</h1>
+
+@if (loading)
+{
+    <p class="dc-muted">Loading…</p>
+}
+else
+{
+    <div style="overflow:auto;">
+        <table class="dc-table">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>City</th>
+                    <th>When</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in posts)
+                {
+                    <tr>
+                        <td>@p.Title</td>
+                        <td>@p.City, @p.State</td>
+                        <td>@p.PlanDate.ToString("MMM d") @p.Time.ToString("h:mm tt")</td>
+                        <td>@p.Status</td>
+                        <td>
+                            @if (p.Status != PlanStatus.Deactivated)
+                            {
+                                <button type="button" class="dc-btn dc-btn-secondary dc-btn-sm" @onclick="() => DeactivateAsync(p.Id)">Deactivate</button>
+                            }
+                            else
+                            {
+                                <span class="dc-muted">Deactivated</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Inject] private ApplicationDbContext Db { get; set; } = default!;
+
+    private bool loading = true;
+    private List<Plan> posts = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        loading = true;
+        posts = await Db.Plans.AsNoTracking()
+            .OrderByDescending(p => p.CreatedAt)
+            .Take(200)
+            .ToListAsync();
+        loading = false;
+    }
+
+    private async Task DeactivateAsync(int id)
+    {
+        var post = await Db.Plans.FirstOrDefaultAsync(p => p.Id == id);
+        if (post is null)
+        {
+            return;
+        }
+
+        post.Status = PlanStatus.Deactivated;
+        await Db.SaveChangesAsync();
+        await ReloadAsync();
+    }
+}

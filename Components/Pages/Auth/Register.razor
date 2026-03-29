@@ -1,0 +1,91 @@
+@page "/register"
+@attribute [AllowAnonymous]
+
+@using Microsoft.AspNetCore.Antiforgery
+@using Microsoft.AspNetCore.Http
+
+<SeoMeta DocumentTitle="Join — Nytrova"
+          MetaDescription="Create a free Nytrova account, set up your profile, and start sharing or joining tonight’s public meetup plans."
+          OpenGraphTitle="Join Nytrova" />
+
+<div class="dc-container dc-section" style="max-width: 560px;">
+    <a href="/" class="dc-page-mark-link" aria-label="Nytrova home">
+        <img class="dc-brand-mark-img dc-brand-mark-img--page" src="images/branding/nytrova-mark.svg" width="512" height="512" alt="" />
+    </a>
+    <div class="dc-kicker">Welcome in</div>
+    <h1 class="dc-h1">Create your account</h1>
+    <p class="dc-lead">A few details—then we’ll help you set up a friendly profile.</p>
+    <p class="dc-muted" style="margin: 0 0 4px; font-size: 0.92rem; max-width: 42ch;">
+        By joining, you agree to keep things respectful. Nytrova is for public, opt-in meetups—never pressure, never sketchy.
+    </p>
+
+    <div class="dc-card dc-card-pad" style="margin-top: 18px;">
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="dc-error" style="margin-bottom: 12px;">@errorMessage</div>
+        }
+
+        @if (string.IsNullOrEmpty(antiforgeryToken))
+        {
+            <p class="dc-muted">Loading… please refresh if this doesn’t clear.</p>
+        }
+        else
+        {
+            <form method="post" action="/Account/RegisterSubmit" data-enhanced-nav="false">
+                <input type="hidden" name="__RequestVerificationToken" value="@antiforgeryToken" />
+
+                <div class="dc-field">
+                    <label class="dc-label" for="reg-email">Email</label>
+                    <input id="reg-email" class="dc-input" type="email" name="Email" autocomplete="username" required />
+                </div>
+
+                <div class="dc-field">
+                    <label class="dc-label" for="reg-pass">Password</label>
+                    <input id="reg-pass" class="dc-input" type="password" name="Password" autocomplete="new-password" required minlength="6" />
+                </div>
+
+                <div class="dc-field">
+                    <label class="dc-label" for="reg-confirm">Confirm password</label>
+                    <input id="reg-confirm" class="dc-input" type="password" name="ConfirmPassword" autocomplete="new-password" required minlength="6" />
+                </div>
+
+                <button type="submit" class="dc-btn dc-btn-primary dc-btn-block">Create my account & continue</button>
+            </form>
+        }
+
+        <p class="dc-muted" style="margin-top: 14px; margin-bottom: 0;">
+            Already have an account? <a href="/login" class="dc-link">Log in</a>
+        </p>
+    </div>
+</div>
+
+@code {
+    [Inject] private IAntiforgery Antiforgery { get; set; } = default!;
+    [Inject] private IHttpContextAccessor HttpContextAccessor { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? ErrorCode { get; set; }
+
+    private string? antiforgeryToken;
+    private string? errorMessage;
+
+    protected override void OnInitialized()
+    {
+        var ctx = HttpContextAccessor.HttpContext;
+        if (ctx is not null)
+        {
+            antiforgeryToken = Antiforgery.GetAndStoreTokens(ctx).RequestToken;
+        }
+
+        errorMessage = ErrorCode switch
+        {
+            "identity" => "We couldn’t create that account. The email may already be in use.",
+            "mismatch" => "Passwords don’t match.",
+            "passwordshort" => "Password must be at least 6 characters.",
+            "missing" => "Please fill in all fields.",
+            "session" => "Your session expired. Please try again.",
+            "badrequest" => "Something went wrong. Please try again.",
+            _ => null
+        };
+    }
+}

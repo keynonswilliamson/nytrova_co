@@ -1,0 +1,387 @@
+@page "/tonight/create"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.JSInterop
+
+<SeoMeta DocumentTitle="Create a plan — Nytrova"
+          MetaDescription="Create a tonight plan on Nytrova."
+          Robots="noindex, nofollow" />
+
+<div class="dc-container dc-section">
+    <div class="dc-kicker">Go out tonight</div>
+    <h1 class="dc-h1">Create your plan</h1>
+    <p class="dc-lead">A quick wizard—no forms, just clear steps and a lovely summary at the end.</p>
+    @if (usingLastChoices)
+    {
+        <p class="dc-muted" style="margin-top: 8px;">Using your last choices as a starting point.</p>
+    }
+
+    <TrustSafetyStrip CssClass="dc-trust-callout--compact">
+        Plans on Nytrova are for <strong>public</strong> meetups—think restaurants, cafés, theaters, and other safe venues. Don’t share home addresses here; keep first meetings visible and easy to leave.
+    </TrustSafetyStrip>
+
+    <div class="dc-card dc-card-pad dc-wizard-card" style="margin-top: 18px; max-width: 880px;">
+        <div class="dc-wizard-steps" aria-label="Wizard steps">
+            @for (var i = 1; i <= 5; i++)
+            {
+                var step = i;
+                <span class="dc-step-dot @(step == currentStep ? "active" : null)" title="@WizardTitle(step)">@step</span>
+            }
+        </div>
+
+        <div class="dc-wizard-rail">
+            <p class="dc-wizard-progress">Step @currentStep of 5 · <span class="dc-wizard-progress-label">@WizardTitle(currentStep)</span></p>
+            <p class="dc-wizard-lead">@WizardLead(currentStep)</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage) && currentStep < 5)
+        {
+            <div class="dc-error" style="margin-bottom: 12px;">@errorMessage</div>
+        }
+
+        @if (currentStep == 1)
+        {
+            <div class="dc-field">
+                <label class="dc-label" for="t">Plan title</label>
+                <input id="t" class="dc-input" placeholder="e.g. Sushi around 7, Drinks + jazz" @bind="title" @bind:event="oninput" />
+            </div>
+            <div class="dc-field">
+                <label class="dc-label" for="d">Description</label>
+                <textarea id="d" class="dc-textarea" placeholder="What you’re imagining—pace, neighborhood, anything that sets the tone. Keep it public-venue friendly." @bind="description" @bind:event="oninput"></textarea>
+                <p class="dc-form-hint">No private addresses. Meet at the venue or a clear public landmark.</p>
+            </div>
+            <button type="button" class="dc-btn dc-btn-primary" @onclick="Next">Continue</button>
+        }
+        else if (currentStep == 2)
+        {
+            <div class="dc-grid dc-grid-2">
+                <div class="dc-field">
+                    <label class="dc-label" for="c">City</label>
+                    <input id="c" class="dc-input" placeholder="Where you’ll meet" @bind="city" @bind:event="oninput" />
+                </div>
+                <div class="dc-field">
+                    <label class="dc-label" for="s">State</label>
+                    <input id="s" class="dc-input" placeholder="Region" @bind="stateRegion" @bind:event="oninput" />
+                </div>
+            </div>
+            <div class="dc-grid dc-grid-2">
+                <div class="dc-field">
+                    <label class="dc-label" for="dt">Date</label>
+                    <input id="dt" class="dc-input" type="date" @bind="planDate" />
+                    <p class="dc-form-hint">Browse only shows today and future dates.</p>
+                </div>
+                <div class="dc-field">
+                    <label class="dc-label" for="tm">Time</label>
+                    <input id="tm" class="dc-input" type="time" @bind="planTime" />
+                </div>
+            </div>
+            <div class="dc-row" style="gap: 10px;">
+                <button type="button" class="dc-btn dc-btn-secondary" @onclick="Back">Back</button>
+                <button type="button" class="dc-btn dc-btn-primary" @onclick="Next">Continue</button>
+            </div>
+        }
+        else if (currentStep == 3)
+        {
+            <div class="dc-field">
+                <label class="dc-label" for="b">Budget</label>
+                <select id="b" class="dc-select" @bind="budget">
+                    <option value="">Select…</option>
+                    <option>$</option>
+                    <option>$$</option>
+                    <option>$$$</option>
+                    <option>$$$$</option>
+                    <option>$–$$</option>
+                    <option>$$–$$$</option>
+                </select>
+            </div>
+            <div class="dc-field">
+                <label class="dc-label" for="v">Venue type</label>
+                <select id="v" class="dc-select" @bind="venueType">
+                    <option value="">Select…</option>
+                    <option>Dinner</option>
+                    <option>Drinks</option>
+                    <option>Movie</option>
+                    <option>Coffee</option>
+                    <option>Casual</option>
+                    <option>Upscale</option>
+                    <option>Outdoor</option>
+                </select>
+            </div>
+            <div class="dc-field">
+                <label class="dc-label" for="vb">Vibe</label>
+                <select id="vb" class="dc-select" @bind="vibe">
+                    <option value="">Select…</option>
+                    <option>Casual</option>
+                    <option>Classy</option>
+                    <option>Relaxed</option>
+                    <option>Playful</option>
+                    <option>Romantic</option>
+                    <option>Social</option>
+                </select>
+            </div>
+            <div class="dc-row" style="gap: 10px;">
+                <button type="button" class="dc-btn dc-btn-secondary" @onclick="Back">Back</button>
+                <button type="button" class="dc-btn dc-btn-primary" @onclick="Next">Continue</button>
+            </div>
+        }
+        else if (currentStep == 4)
+        {
+            <div class="dc-field">
+                <label class="dc-label" for="lf">Looking for</label>
+                <input id="lf" class="dc-input" placeholder="e.g. one person, easygoing company, film buddy" @bind="lookingFor" @bind:event="oninput" />
+                <p class="dc-form-hint">Be specific and kind—this shows on your plan card.</p>
+            </div>
+            <label class="dc-row" style="margin-bottom: 14px; cursor: pointer;">
+                <input type="checkbox" @bind="isGroupOpen" />
+                <span class="dc-muted" style="font-weight:600;">Open to a small group (still public meetup)</span>
+            </label>
+            @if (isGroupOpen)
+            {
+                <div class="dc-field">
+                    <label class="dc-label" for="mx">How many people can join?</label>
+                    <input id="mx" class="dc-input" type="number" min="2" max="20" @bind="maxParticipantsGroup" @bind:event="oninput" />
+                    <p class="dc-form-hint">When this many requests are accepted, the plan closes automatically. You can still decline anyone who isn’t a fit.</p>
+                </div>
+            }
+            <div class="dc-field">
+                <label class="dc-label" for="n">Extra notes (optional)</label>
+                <textarea id="n" class="dc-textarea" placeholder="Dietary notes, accessibility, meeting at the venue entrance…" @bind="preferencesNotes" @bind:event="oninput"></textarea>
+            </div>
+            <div class="dc-row" style="gap: 10px;">
+                <button type="button" class="dc-btn dc-btn-secondary" @onclick="Back">Back</button>
+                <button type="button" class="dc-btn dc-btn-primary" @onclick="Next">Review</button>
+            </div>
+        }
+        else
+        {
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="dc-error" style="margin-bottom: 12px;">@errorMessage</div>
+            }
+            <div class="dc-card dc-card-pad dc-wizard-review">
+                <div class="dc-tagrow" style="margin-bottom: 10px;">
+                    <span class="dc-tag">@city, @stateRegion</span>
+                    <span class="dc-tag">@planDate.ToString("MMM d") · @planTime.ToString("h:mm tt")</span>
+                    <span class="dc-tag">@budget</span>
+                    <span class="dc-tag">@venueType · @vibe</span>
+                </div>
+                <div class="dc-h3">@title</div>
+                <p class="dc-muted" style="white-space: pre-wrap;">@description</p>
+                <div class="dc-divider"></div>
+                <p class="dc-muted" style="margin: 0;"><strong>Looking for:</strong> @lookingFor</p>
+                <p class="dc-muted" style="margin: 8px 0 0;"><strong>Format:</strong> @(isGroupOpen ? $"Group (up to {Math.Clamp(maxParticipantsGroup, 2, 20)} joiners)" : "One-on-one (first accept closes the plan)")</p>
+            </div>
+            <div class="dc-row" style="gap: 10px; margin-top: 14px;">
+                <button type="button" class="dc-btn dc-btn-secondary" @onclick="Back">Back</button>
+                <button type="button" class="dc-btn dc-btn-primary" disabled="@submitting" @onclick="CreatePlanAsync">
+                    @(submitting ? "Creating…" : "Create My Plan")
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Inject] private AuthenticationStateProvider Auth { get; set; } = default!;
+    [Inject] private ApplicationDbContext Db { get; set; } = default!;
+    [Inject] private MockItineraryService Itinerary { get; set; } = default!;
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+    [Inject] private IJSRuntime Js { get; set; } = default!;
+
+    private int currentStep = 1;
+    private string? errorMessage;
+    private bool submitting;
+    private bool usingLastChoices;
+
+    private string title = "";
+    private string description = "";
+    private string city = "";
+    private string stateRegion = "";
+    private DateOnly planDate = DateOnly.FromDateTime(DateTime.Today);
+    private TimeOnly planTime = new(19, 0);
+    private string budget = "";
+    private string venueType = "";
+    private string vibe = "";
+    private string lookingFor = "";
+    private bool isGroupOpen;
+    private int maxParticipantsGroup = 6;
+    private string preferencesNotes = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        var saved = await Js.InvokeAsync<SavedCreatePrefs?>("nytrovaPrefs.get", "create:last");
+        if (saved is null)
+        {
+            return;
+        }
+
+        usingLastChoices = true;
+        if (string.IsNullOrWhiteSpace(city) && !string.IsNullOrWhiteSpace(saved.City)) city = saved.City!;
+        if (string.IsNullOrWhiteSpace(stateRegion) && !string.IsNullOrWhiteSpace(saved.State)) stateRegion = saved.State!;
+        if (string.IsNullOrWhiteSpace(budget) && !string.IsNullOrWhiteSpace(saved.Budget)) budget = saved.Budget!;
+        if (string.IsNullOrWhiteSpace(venueType) && !string.IsNullOrWhiteSpace(saved.VenueType)) venueType = saved.VenueType!;
+        if (string.IsNullOrWhiteSpace(vibe) && !string.IsNullOrWhiteSpace(saved.Vibe)) vibe = saved.Vibe!;
+        if (string.IsNullOrWhiteSpace(lookingFor) && !string.IsNullOrWhiteSpace(saved.LookingFor)) lookingFor = saved.LookingFor!;
+        isGroupOpen = saved.IsGroupOpen;
+        maxParticipantsGroup = saved.MaxParticipantsGroup > 0 ? saved.MaxParticipantsGroup : maxParticipantsGroup;
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void Next()
+    {
+        errorMessage = null;
+        if (currentStep == 1 && (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(description)))
+        {
+            errorMessage = "Please add a title and description.";
+            return;
+        }
+
+        if (currentStep == 2 && (string.IsNullOrWhiteSpace(city) || string.IsNullOrWhiteSpace(stateRegion)))
+        {
+            errorMessage = "City and state are required.";
+            return;
+        }
+
+        if (currentStep == 3 && (string.IsNullOrWhiteSpace(budget) || string.IsNullOrWhiteSpace(venueType) || string.IsNullOrWhiteSpace(vibe)))
+        {
+            errorMessage = "Please select budget, venue type, and vibe.";
+            return;
+        }
+
+        if (currentStep == 4 && string.IsNullOrWhiteSpace(lookingFor))
+        {
+            errorMessage = "Please share what you’re looking for.";
+            return;
+        }
+
+        if (currentStep == 4 && isGroupOpen && (maxParticipantsGroup < 2 || maxParticipantsGroup > 20))
+        {
+            errorMessage = "Group size must be between 2 and 20 joiners.";
+            return;
+        }
+
+        if (currentStep < 5)
+        {
+            currentStep++;
+        }
+    }
+
+    private void Back()
+    {
+        if (currentStep > 1)
+        {
+            currentStep--;
+        }
+    }
+
+    private static string WizardTitle(int step) => step switch
+    {
+        1 => "Basics",
+        2 => "When & where",
+        3 => "Budget & vibe",
+        4 => "Who you’re open to",
+        5 => "Review",
+        _ => ""
+    };
+
+    private static string WizardLead(int step) => step switch
+    {
+        1 => "Name the night in your own words—this is what people scan first.",
+        2 => "Anchor the plan in a real city and time so join requests stay grounded.",
+        3 => "Set expectations for spend and atmosphere—no surprises later.",
+        4 => "Say who you’d love to hear from. Respectful, public meetups only.",
+        5 => "We’ll draft a simple flow you can tweak in person.",
+        _ => ""
+    };
+
+    private async Task CreatePlanAsync()
+    {
+        errorMessage = null;
+        var d = planDate;
+        var t = planTime;
+
+        var authState = await Auth.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        submitting = true;
+        try
+        {
+            await Js.InvokeVoidAsync("nytrovaPrefs.set", "create:last", new SavedCreatePrefs(
+                NullIfEmpty(city),
+                NullIfEmpty(stateRegion),
+                budget,
+                venueType,
+                vibe,
+                NullIfEmpty(lookingFor),
+                isGroupOpen,
+                isGroupOpen ? Math.Clamp(maxParticipantsGroup, 2, 20) : 1));
+
+            var gen = Itinerary.Generate(t, budget, venueType, vibe, city.Trim());
+
+            var plan = new Plan
+            {
+                OwnerUserId = userId,
+                Title = title.Trim(),
+                Description = description.Trim(),
+                City = city.Trim(),
+                State = stateRegion.Trim(),
+                PlanDate = d,
+                Time = t,
+                Budget = budget,
+                VenueType = venueType,
+                Vibe = vibe,
+                LookingFor = lookingFor.Trim(),
+                IsGroupOpen = isGroupOpen,
+                MaxParticipants = isGroupOpen ? Math.Clamp(maxParticipantsGroup, 2, 20) : 1,
+                PreferencesNotes = string.IsNullOrWhiteSpace(preferencesNotes) ? null : preferencesNotes.Trim(),
+                SuggestedPlanSummary = gen.Summary,
+                EstimatedCost = gen.EstimatedCost,
+                Status = PlanStatus.Active,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            Db.Plans.Add(plan);
+            await Db.SaveChangesAsync();
+
+            var order = 1;
+            foreach (var step in gen.Steps)
+            {
+                step.PlanId = plan.Id;
+                step.SortOrder = order++;
+                Db.MockItinerarySteps.Add(step);
+            }
+
+            await Db.SaveChangesAsync();
+            Nav.NavigateTo($"/tonight/{plan.Id}?created=1", forceLoad: true);
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+
+    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private sealed record SavedCreatePrefs(
+        string? City,
+        string? State,
+        string Budget,
+        string VenueType,
+        string Vibe,
+        string? LookingFor,
+        bool IsGroupOpen,
+        int MaxParticipantsGroup);
+}

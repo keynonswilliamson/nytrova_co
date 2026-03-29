@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Nytrova mark: two separate rounded halves, navy gap between (hourglass read).
+  Top gradient: gold to orange. Bottom: pink/magenta to violet. Plate #0B1220.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="nyt-top" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="45%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+    <linearGradient id="nyt-bottom" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F472B6"/>
+      <stop offset="50%" stop-color="#C084FC"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0B1220"/>
+  <path fill="url(#nyt-top)" d="M 128 232 C 128 118 384 118 384 232 L 384 232 L 128 232 Z"/>
+  <path fill="url(#nyt-bottom)" d="M 128 280 L 384 280 C 384 394 128 394 128 280 Z"/>
+</svg>

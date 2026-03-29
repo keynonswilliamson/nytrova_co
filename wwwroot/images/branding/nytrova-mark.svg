@@ -1,0 +1,31 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="iconGradient" x1="180" y1="96" x2="328" y2="382" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D4A373"></stop>
+      <stop offset="42%" stop-color="#B388FF"></stop>
+      <stop offset="100%" stop-color="#6D28D9"></stop>
+    </linearGradient>
+  </defs>
+
+  <path d="M176 112
+       H336
+       C336 184 306 218 274 252
+       C306 286 336 320 336 392
+       H176
+       C176 320 206 286 238 252
+       C206 218 176 184 176 112Z" stroke="url(#iconGradient)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+
+  <path d="M238 252 L256 270 L274 252" stroke="url(#iconGradient)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+
+  <path d="M224 370
+       C244 356 268 356 288 370
+       C298 378 304 390 306 402
+       H206
+       C208 390 214 378 224 370Z" fill="#7C3AED"></path>
+
+  <path d="M256 144
+       C263 157 273 167 286 173
+       C273 179 263 189 256 202
+       C249 189 239 179 226 173
+       C239 167 249 157 256 144Z" fill="#F4C542"></path>
+</svg>

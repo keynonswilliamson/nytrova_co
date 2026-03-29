@@ -1,0 +1,253 @@
+@page "/tonight/{Id:int}/edit"
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+
+<SeoMeta DocumentTitle="Edit plan — Nytrova"
+          MetaDescription="Edit your tonight plan on Nytrova."
+          Robots="noindex, nofollow" />
+
+<div class="dc-container dc-section">
+    <div class="dc-kicker">Tonight</div>
+    <h1 class="dc-h1">Edit your plan</h1>
+    <p class="dc-lead">Update the details guests see. Changes save instantly and refresh your suggested flow.</p>
+
+    @if (loading)
+    {
+        <p class="dc-muted">Loading…</p>
+    }
+    else if (accessDenied)
+    {
+        <div class="dc-card dc-card-pad" style="margin-top: 18px;">
+            <p class="dc-muted">You can’t edit this plan.</p>
+            <a class="dc-btn dc-btn-secondary dc-btn-sm" href="/tonight/browse" style="margin-top: 12px;">Browse tonight</a>
+        </div>
+    }
+    else if (plan is null)
+    {
+        <div class="dc-card dc-card-pad" style="margin-top: 18px;">
+            <p class="dc-muted">Plan not found.</p>
+            <a class="dc-btn dc-btn-secondary dc-btn-sm" href="/tonight/browse" style="margin-top: 12px;">Back to browse</a>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="dc-error" style="margin-top: 14px;">@errorMessage</div>
+        }
+
+        <div class="dc-card dc-card-pad dc-wizard-card" style="margin-top: 18px; max-width: 880px;">
+            <div class="dc-field">
+                <label class="dc-label" for="t">Plan title</label>
+                <input id="t" class="dc-input" @bind="title" @bind:event="oninput" />
+            </div>
+            <div class="dc-field">
+                <label class="dc-label" for="d">Description</label>
+                <textarea id="d" class="dc-textarea" @bind="description" @bind:event="oninput"></textarea>
+            </div>
+            <div class="dc-grid dc-grid-2">
+                <div class="dc-field">
+                    <label class="dc-label" for="c">City</label>
+                    <input id="c" class="dc-input" @bind="city" @bind:event="oninput" />
+                </div>
+                <div class="dc-field">
+                    <label class="dc-label" for="s">State</label>
+                    <input id="s" class="dc-input" @bind="stateRegion" @bind:event="oninput" />
+                </div>
+            </div>
+            <div class="dc-grid dc-grid-2">
+                <div class="dc-field">
+                    <label class="dc-label" for="dt">Date</label>
+                    <input id="dt" class="dc-input" type="date" @bind="planDate" />
+                </div>
+                <div class="dc-field">
+                    <label class="dc-label" for="tm">Time</label>
+                    <input id="tm" class="dc-input" type="time" @bind="planTime" />
+                </div>
+            </div>
+            <div class="dc-field">
+                <label class="dc-label" for="b">Budget</label>
+                <select id="b" class="dc-select" @bind="budget">
+                    <option value="">Select…</option>
+                    <option>$</option>
+                    <option>$$</option>
+                    <option>$$$</option>
+                    <option>$$$$</option>
+                    <option>$–$$</option>
+                    <option>$$–$$$</option>
+                </select>
+            </div>
+            <div class="dc-field">
+                <label class="dc-label" for="v">Venue type</label>
+                <select id="v" class="dc-select" @bind="venueType">
+                    <option value="">Select…</option>
+                    <option>Dinner</option>
+                    <option>Drinks</option>
+                    <option>Movie</option>
+                    <option>Coffee</option>
+                    <option>Casual</option>
+                    <option>Upscale</option>
+                    <option>Outdoor</option>
+                </select>
+            </div>
+            <div class="dc-field">
+                <label class="dc-label" for="vb">Vibe</label>
+                <select id="vb" class="dc-select" @bind="vibe">
+                    <option value="">Select…</option>
+                    <option>Casual</option>
+                    <option>Classy</option>
+                    <option>Relaxed</option>
+                    <option>Playful</option>
+                    <option>Romantic</option>
+                    <option>Social</option>
+                </select>
+            </div>
+            <div class="dc-field">
+                <label class="dc-label" for="lf">Looking for</label>
+                <input id="lf" class="dc-input" @bind="lookingFor" @bind:event="oninput" />
+            </div>
+            <label class="dc-row" style="margin-bottom: 14px; cursor: pointer;">
+                <input type="checkbox" @bind="isGroupOpen" />
+                <span class="dc-muted" style="font-weight:600;">Open to a small group (still public meetup)</span>
+            </label>
+            @if (isGroupOpen)
+            {
+                <div class="dc-field">
+                    <label class="dc-label" for="mx">How many people can join?</label>
+                    <input id="mx" class="dc-input" type="number" min="2" max="20" @bind="maxParticipantsGroup" @bind:event="oninput" />
+                </div>
+            }
+            <div class="dc-field">
+                <label class="dc-label" for="n">Extra notes (optional)</label>
+                <textarea id="n" class="dc-textarea" @bind="preferencesNotes" @bind:event="oninput"></textarea>
+            </div>
+            <div class="dc-row" style="gap: 10px; margin-top: 8px; flex-wrap: wrap;">
+                <button type="button" class="dc-btn dc-btn-primary" disabled="@submitting" @onclick="SaveAsync">
+                    @(submitting ? "Saving…" : "Save changes")
+                </button>
+                <a class="dc-btn dc-btn-secondary" href="/tonight/@Id">Cancel</a>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    [Inject] private ApplicationDbContext Db { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider Auth { get; set; } = default!;
+    [Inject] private IPlanService PlanService { get; set; } = default!;
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+
+    private bool loading = true;
+    private bool accessDenied;
+    private Plan? plan;
+    private string? errorMessage;
+    private bool submitting;
+
+    private string title = "";
+    private string description = "";
+    private string city = "";
+    private string stateRegion = "";
+    private DateOnly planDate;
+    private TimeOnly planTime;
+    private string budget = "";
+    private string venueType = "";
+    private string vibe = "";
+    private string lookingFor = "";
+    private bool isGroupOpen;
+    private int maxParticipantsGroup = 6;
+    private string preferencesNotes = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        accessDenied = false;
+        plan = null;
+        errorMessage = null;
+
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            loading = false;
+            return;
+        }
+
+        plan = await PlanService.GetPlanForOwnerAsync(Id, userId);
+        if (plan is null)
+        {
+            var exists = await Db.Plans.AsNoTracking().AnyAsync(p => p.Id == Id);
+            accessDenied = exists;
+            loading = false;
+            return;
+        }
+
+        title = plan.Title;
+        description = plan.Description;
+        city = plan.City;
+        stateRegion = plan.State;
+        planDate = plan.PlanDate;
+        planTime = plan.Time;
+        budget = plan.Budget;
+        venueType = plan.VenueType;
+        vibe = plan.Vibe;
+        lookingFor = plan.LookingFor;
+        isGroupOpen = plan.IsGroupOpen;
+        maxParticipantsGroup = plan.IsGroupOpen ? Math.Clamp(plan.MaxParticipants, 2, 20) : 6;
+        preferencesNotes = plan.PreferencesNotes ?? "";
+
+        loading = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        errorMessage = null;
+        var state = await Auth.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId) || plan is null)
+        {
+            return;
+        }
+
+        submitting = true;
+        try
+        {
+            var input = new PlanUpdateInput(
+                title,
+                description,
+                city,
+                stateRegion,
+                planDate,
+                planTime,
+                budget,
+                venueType,
+                vibe,
+                lookingFor,
+                isGroupOpen,
+                maxParticipantsGroup,
+                preferencesNotes);
+
+            var result = await PlanService.UpdatePlanAsync(Id, userId, input);
+            if (!result.Ok)
+            {
+                errorMessage = result.ErrorMessage;
+                return;
+            }
+
+            Nav.NavigateTo($"/tonight/{Id}?saved=1");
+        }
+        finally
+        {
+            submitting = false;
+        }
+    }
+}

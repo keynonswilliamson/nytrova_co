@@ -1,0 +1,57 @@
+@page "/admin/users"
+@attribute [Authorize(Roles = "Admin")]
+@layout AdminLayout
+
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+
+<SeoMeta DocumentTitle="Admin — Users — Nytrova" MetaDescription="Nytrova admin users." Robots="noindex, nofollow" />
+
+<h1 class="dc-h1" style="font-size: 1.6rem;">Users</h1>
+
+@if (loading)
+{
+    <p class="dc-muted">Loading…</p>
+}
+else
+{
+    <div style="overflow:auto;">
+        <table class="dc-table">
+            <thead>
+                <tr>
+                    <th>Email</th>
+                    <th>Roles</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in users)
+                {
+                    <tr>
+                        <td>@u.Email</td>
+                        <td>@string.Join(", ", u.Roles)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Inject] private UserManager<ApplicationUser> UserManager { get; set; } = default!;
+
+    private bool loading = true;
+    private List<UserRow> users = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        foreach (var u in UserManager.Users.OrderBy(x => x.Email))
+        {
+            var roles = await UserManager.GetRolesAsync(u);
+            users.Add(new UserRow(u.Email ?? u.UserName ?? "", roles.ToArray()));
+        }
+
+        loading = false;
+    }
+
+    private sealed record UserRow(string Email, string[] Roles);
+}

@@ -1,0 +1,15 @@
+@using Microsoft.AspNetCore.Antiforgery
+@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+@inject IAntiforgery Antiforgery
+
+@{
+    var ctx = HttpContextAccessor.HttpContext;
+    var token = ctx is not null ? Antiforgery.GetAndStoreTokens(ctx).RequestToken : "";
+}
+
+<form method="post" action="/Account/Logout" style="display:inline;" data-enhanced-nav="false">
+    <input type="hidden" name="returnUrl" value="" />
+    <input type="hidden" name="__RequestVerificationToken" value="@token" />
+    <button type="submit" class="dc-btn dc-btn-secondary dc-btn-sm">Log out</button>
+</form>
