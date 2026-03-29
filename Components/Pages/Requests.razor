@@ -10,9 +10,11 @@
           Robots="noindex, nofollow" />
 
 <div class="dc-container dc-section">
-    <div class="dc-kicker">Connections</div>
-    <h1 class="dc-h1">Plan requests</h1>
-    <p class="dc-lead">Short, respectful messages—public meetups only. Accept or decline with care; no one owes a yes.</p>
+    <div class="dc-page-hero">
+        <div class="dc-kicker">Requests</div>
+        <h1 class="dc-h1">Manage join requests with confidence.</h1>
+        <p class="dc-lead">Keep your inbox clean, respond quickly, and move accepted plans forward without back-and-forth chaos.</p>
+    </div>
 
     <TrustSafetyStrip Title="Safety first" ShowPlaceholders="true" CssClass="dc-trust-callout--compact">
         If someone makes you uncomfortable, you can decline or stop replying. Formal report and block tools are on the roadmap—until then, prioritize your comfort and meet in public places.
@@ -30,7 +32,7 @@
     }
 
     <div class="dc-grid dc-grid-2" style="margin-top: 22px;">
-        <div class="dc-card dc-card-pad dc-card-premium">
+        <div class="dc-card dc-card-pad dc-card-premium dc-page-surface">
             <h2 class="dc-h2" style="font-size: 1.25rem;">Incoming to your posts</h2>
             @if (incoming.Count == 0)
             {
@@ -69,7 +71,7 @@
             }
         </div>
 
-        <div class="dc-card dc-card-pad dc-card-premium">
+        <div class="dc-card dc-card-pad dc-card-premium dc-page-surface">
             <h2 class="dc-h2" style="font-size: 1.25rem;">Sent by you</h2>
             @if (outgoing.Count == 0)
             {

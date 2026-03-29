@@ -8,18 +8,19 @@
           MetaDescription="Log in to Nytrova to browse tonight’s plans, manage your profile, and reply to plan requests."
           OpenGraphTitle="Log in to Nytrova" />
 
-<div class="dc-container dc-section" style="max-width: 520px;">
-    <a href="/" class="dc-page-mark-link" aria-label="Nytrova home">
-        <img class="dc-brand-mark-img dc-brand-mark-img--page" src="images/branding/nytrova-mark.svg" width="512" height="512" alt="" />
-    </a>
-    <div class="dc-kicker">Welcome back</div>
-    <h1 class="dc-h1">Log in</h1>
-    <p class="dc-lead">Pick up where you left off—your plans, requests, and profile.</p>
-    <p class="dc-muted" style="margin: 0 0 4px; font-size: 0.92rem; max-width: 42ch;">
-        Nytrova is for respectful, <strong>public</strong> meetups—coffee, dinner, venues—not private homes on day one.
-    </p>
+<div class="dc-container dc-section">
+    <div class="dc-auth-shell">
+        <a href="/" class="dc-page-mark-link" aria-label="Nytrova home">
+            <img class="dc-brand-mark-img dc-brand-mark-img--page" src="images/branding/nytrova-mark.svg" width="512" height="512" alt="" />
+        </a>
+        <div class="dc-kicker">Welcome back</div>
+        <h1 class="dc-h1">Log in and catch tonight.</h1>
+        <p class="dc-lead">Your dashboard, requests, and active plans are waiting.</p>
+        <p class="dc-muted" style="margin: 0 0 4px; font-size: 0.92rem; max-width: 42ch;">
+            Public-first meetups only. Keep it respectful, low pressure, and easy to leave.
+        </p>
 
-    <div class="dc-card dc-card-pad" style="margin-top: 18px;">
+        <div class="dc-card dc-card-pad dc-auth-card">
         @if (!string.IsNullOrEmpty(errorMessage))
         {
             <div class="dc-error" style="margin-bottom: 12px;">@errorMessage</div>
@@ -57,6 +58,7 @@
         <p class="dc-muted" style="margin-top: 14px; margin-bottom: 0;">
             New here? <a href="/register" class="dc-link">Create an account</a>
         </p>
+        </div>
     </div>
 </div>
 

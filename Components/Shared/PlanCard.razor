@@ -1,0 +1,120 @@
+@using Nytrova.Models.UI
+
+<article class="dc-card dc-card-media dc-card-premium dc-plan-card @ClassName">
+    <div class="dc-card-media-frame">
+        @if (HasImage)
+        {
+            <img src="@Model.ImageUrl" alt="@Model.ImageAlt" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <div class="dc-plan-card-fallback" role="img" aria-label="Plan image placeholder">
+                <span class="dc-plan-card-fallback-dot" aria-hidden="true"></span>
+                <span>No photo yet</span>
+            </div>
+        }
+
+        @if (HasBadges)
+        {
+            <div class="dc-plan-card-topline">
+                @foreach (var badge in Model.Badges!)
+                {
+                    <span class="dc-pill @BadgeClass(badge.Kind)">@badge.Text</span>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="dc-card-pad">
+        <div class="dc-row" style="justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+            <div class="dc-muted" style="font-size: 0.86rem;">@TimeText</div>
+            @if (!string.IsNullOrWhiteSpace(Model.StatusLabel))
+            {
+                <span class="dc-pill">@Model.StatusLabel</span>
+            }
+        </div>
+
+        <div class="dc-h3" style="margin-bottom: 6px;">@TitleText</div>
+        <p class="dc-muted" style="margin: 0 0 10px;">@DescriptionText</p>
+
+        <div class="dc-muted" style="font-size: 0.88rem; margin-bottom: 10px;">
+            Hosted by <strong style="color: var(--dc-ink);">@HostText</strong> in @LocationText
+            @if (!string.IsNullOrWhiteSpace(ParticipantText))
+            {
+                <span> · @ParticipantText</span>
+            }
+        </div>
+
+        @if (Model.Tags?.Count > 0)
+        {
+            <div class="dc-tagrow" style="margin-bottom: 12px;">
+                @foreach (var tag in Model.Tags)
+                {
+                    <span class="dc-tag">@tag</span>
+                }
+            </div>
+        }
+
+        <a class="dc-btn dc-btn-primary dc-btn-sm dc-btn-block" href="@Model.CtaHref">@CtaText</a>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public PlanCardViewModel Model { get; set; } = new();
+    [Parameter] public string? ClassName { get; set; }
+
+    private bool HasBadges => Model.Badges is { Count: > 0 };
+    private bool HasImage => !string.IsNullOrWhiteSpace(Model.ImageUrl);
+
+    private string TitleText => string.IsNullOrWhiteSpace(Model.Title) ? "Plan" : Model.Title!;
+
+    private string DescriptionText =>
+        !string.IsNullOrWhiteSpace(Model.Description)
+            ? Model.Description!
+            : !string.IsNullOrWhiteSpace(Model.VibeLine)
+                ? Model.VibeLine!
+                : "A social plan is live now.";
+
+    private string TimeText => string.IsNullOrWhiteSpace(Model.DateTimeLabel) ? "Time TBD" : Model.DateTimeLabel!;
+    private string HostText => string.IsNullOrWhiteSpace(Model.HostName) ? "Host" : Model.HostName!;
+    private string LocationText => string.IsNullOrWhiteSpace(Model.Location) ? "Location TBD" : Model.Location!;
+    private string CtaText => string.IsNullOrWhiteSpace(Model.CtaLabel) ? "View plan" : Model.CtaLabel;
+
+    private string? ParticipantText
+    {
+        get
+        {
+            if (Model.SpotsLeft is int left)
+            {
+                return left > 0 ? $"{left} spot{(left == 1 ? "" : "s")} left" : "At capacity";
+            }
+
+            if (Model.ParticipantsJoined is int joined && Model.MaxParticipants is int max)
+            {
+                var safeMax = Math.Max(1, max);
+                var safeJoined = Math.Max(0, joined);
+                var remaining = Math.Max(0, safeMax - safeJoined);
+                return remaining > 0
+                    ? $"{safeJoined}/{safeMax} filled · {remaining} left"
+                    : $"{safeJoined}/{safeMax} filled · At capacity";
+            }
+
+            if (Model.ParticipantsJoined is int onlyJoined)
+            {
+                return $"{Math.Max(0, onlyJoined)} joined";
+            }
+
+            return null;
+        }
+    }
+
+    private static string BadgeClass(string? kind) => kind?.Trim().ToLowerInvariant() switch
+    {
+        "tonight" => "dc-plan-badge--tonight",
+        "starting-soon" => "dc-plan-badge--starting-soon",
+        "trending" => "dc-plan-badge--trending",
+        "popular" => "dc-plan-badge--popular",
+        "new" => "dc-plan-badge--new",
+        _ => ""
+    };
+}

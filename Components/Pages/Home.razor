@@ -4,222 +4,246 @@
           MetaDescription="Nytrova is a real-time way to plan tonight—browse respectful public meetups, share what you’re in the mood for, and connect without endless messaging."
           OpenGraphTitle="Nytrova — Make Tonight Mean Something" />
 
-@* Public landing — trust note sits between hero and content *@
-
-<section class="dc-container dc-hero-wrap dc-animate-fade">
-    <div class="dc-hero">
-        <div class="dc-hero-glow" aria-hidden="true"></div>
-        <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&amp;fit=crop&amp;w=2000&amp;q=80"
-             alt="Warm restaurant lighting and a beautifully set table for two"
-             loading="eager"
-             decoding="async"
-             fetchpriority="high" />
-        <div class="dc-hero-inner dc-animate-in">
-            <div class="dc-hero-logo-wrap dc-animate-in dc-animate-delay-1">
-                <img src="images/branding/nytrova-logo.svg" width="1200" height="360" class="dc-hero-logo nyt-brand-logo" alt="Nytrova — Make Tonight Mean Something" />
-            </div>
-            <div class="dc-hero-content">
-                <div class="dc-hero-badge dc-animate-in dc-animate-delay-1">Live · Social · Tonight</div>
-                <div class="dc-kicker">Right now, with real people</div>
-                <h1 class="dc-h1 dc-hero-title nyt-hero-headline">Make Tonight Mean Something</h1>
-                <p class="dc-lead dc-hero-lead">
-                    Nytrova is a real-time social space for tonight—see who’s out, share the plan you’re already craving, and turn a spark into connection without endless back-and-forth.
-                </p>
-                <div class="dc-hero-actions dc-animate-in dc-animate-delay-2">
-                    <a class="dc-btn dc-btn-primary" href="/register">Get started free</a>
-                    <a class="dc-btn dc-btn-ghost" href="/login?ReturnUrl=/tonight/browse">Log in to browse</a>
+<section class="dc-container dc-section" style="padding-top: clamp(18px, 3vw, 28px);">
+    <div class="dc-page-hero dc-animate-fade">
+        <div class="dc-grid dc-grid-2" style="align-items: center; gap: clamp(18px, 3vw, 30px);">
+            <div class="dc-animate-in">
+                <div class="dc-badge-soft">Live right now</div>
+                <div class="dc-kicker" style="margin-top: 12px;">Tonight planning, without friction</div>
+                <h1 class="dc-h1" style="margin-top: 8px; max-width: 13ch;">Make tonight happen with real people.</h1>
+                <p class="dc-lead">Nytrova is a social layer for going out now: create a plan, discover who is active nearby, send a quick request, and move into the night.</p>
+                <div class="dc-page-hero-actions">
+                    <a class="dc-btn dc-btn-primary" href="/register">Join free</a>
+                    <a class="dc-btn dc-btn-secondary" href="/login?ReturnUrl=/tonight/browse">Browse tonight</a>
+                    <a class="dc-btn dc-btn-tertiary" href="/how-it-works">How it works</a>
                 </div>
-                <p class="dc-hero-footnote dc-animate-in dc-animate-delay-3">Public meetups only, thoughtful join requests, and zero pressure—just good company.</p>
+            </div>
+            <div class="dc-hero-stage dc-animate-in dc-animate-delay-1">
+                <div class="dc-image-frame dc-img-overlay-wrap" style="min-height: 320px; max-height: 430px;">
+                    <img class="dc-media-cover"
+                         src="https://images.unsplash.com/photo-1528605105345-5344ea20e269?auto=format&amp;fit=crop&amp;w=1800&amp;q=80"
+                         alt="Friends talking over dinner in a warm downtown restaurant"
+                         loading="eager"
+                         decoding="async"
+                         fetchpriority="high" />
+                </div>
+                <div class="dc-hero-float-card dc-hero-float-card--one dc-card dc-card-pad dc-card-premium">
+                    <div class="dc-muted" style="font-size: 0.8rem; margin-bottom: 2px;">Happening soon</div>
+                    <strong>Rooftop drinks + city walk</strong>
+                    <div class="dc-muted" style="font-size: 0.82rem; margin-top: 4px;">8:15 PM | 4 requests</div>
+                </div>
+                <div class="dc-hero-float-card dc-hero-float-card--two dc-card dc-card-pad dc-card-premium">
+                    <div class="dc-muted" style="font-size: 0.8rem; margin-bottom: 2px;">Trending vibe</div>
+                    <strong>Dinner, then jazz</strong>
+                    <div class="dc-muted" style="font-size: 0.82rem; margin-top: 4px;">Group | 2 spots left</div>
+                </div>
             </div>
         </div>
     </div>
 </section>
+
+<LandingMetricsStrip PlansPostedThisWeek="12384" PeopleGoingOutTonight="1642" JoinRequestsSent="9871" />
+
+<LandingPlanSection
+    Kicker="Live board"
+    Title="Happening Tonight"
+    Subtitle="Active plans with open spots. Join before they fill."
+    ActionLabel="Browse all"
+    ActionHref="/login?ReturnUrl=/tonight/browse">
+    @foreach (var plan in happeningTonight)
+    {
+        <PlanCard Model="@plan" />
+    }
+</LandingPlanSection>
+
+<LandingPlanSection
+    Kicker="On the clock"
+    Title="Starting Soon"
+    Subtitle="Plans kicking off within the hour — decide fast."
+    ActionLabel="See more"
+    ActionHref="/login?ReturnUrl=/tonight/browse">
+    @foreach (var plan in startingSoon)
+    {
+        <PlanCard Model="@plan" />
+    }
+</LandingPlanSection>
+
+<LandingPlanSection
+    Kicker="Momentum"
+    Title="Trending Plans"
+    Subtitle="Popular formats getting strong response from the community."
+    ActionLabel="Start your own"
+    ActionHref="/register">
+    @foreach (var plan in trendingPlans)
+    {
+        <PlanCard Model="@plan" />
+    }
+</LandingPlanSection>
+
+<LandingHowItWorks />
 
 <section class="dc-container dc-landing-trust-wrap">
     <TrustSafetyStrip Title="Safety, in plain language" CssClass="dc-trust-callout--compact">
-        Meet in <strong>public</strong> first. Share plans, not home addresses. Join requests should stay short and respectful—always your choice to accept or walk away.
+        Meet in <strong>public</strong> first. Share plans, not home addresses. Join requests stay short and respectful, and you can always decline.
     </TrustSafetyStrip>
-</section>
-
-<section class="dc-section dc-section-compact-sm dc-section-mood-warm">
-    <div class="dc-container">
-        <div class="dc-kicker">Why it works</div>
-        <h2 class="dc-h2">Less small talk. More “see you at eight.”</h2>
-        <p class="dc-lead">Nytrova starts with what you actually want to do—so the night begins with clarity, not guesswork.</p>
-        <div class="dc-mosaic dc-animate-in">
-            <img src="https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&amp;fit=crop&amp;w=400&amp;q=80" alt="" loading="lazy" decoding="async" />
-            <img src="https://images.unsplash.com/photo-1528605105345-5344ea20e269?auto=format&amp;fit=crop&amp;w=400&amp;q=80" alt="" loading="lazy" decoding="async" />
-            <img src="https://images.unsplash.com/photo-1544148103-07714bf70d13?auto=format&amp;fit=crop&amp;w=400&amp;q=80" alt="" loading="lazy" decoding="async" />
-        </div>
-        <div class="dc-grid dc-grid-3 dc-grid-tight">
-            <article class="dc-card dc-card-pad dc-card-premium">
-                <div class="dc-h3">Plans, not endless threads</div>
-                <p class="dc-muted" style="margin:0;">Share what you’re doing tonight as a plan. People opt in with a short, respectful note—no chasing, no games.</p>
-            </article>
-            <article class="dc-card dc-card-pad dc-card-premium">
-                <div class="dc-h3">Aligned before you meet</div>
-                <p class="dc-muted" style="margin:0;">Time, neighborhood, vibe, and budget comfort show up front—so you’re choosing the same kind of evening.</p>
-            </article>
-            <article class="dc-card dc-card-pad dc-card-premium">
-                <div class="dc-h3">Designed to feel elevated</div>
-                <p class="dc-muted" style="margin:0;">Soft light, warm type, and imagery that feels like a night out—not a transaction.</p>
-            </article>
-        </div>
-    </div>
-</section>
-
-<section class="dc-section dc-section-band dc-section-mood-cream">
-    <div class="dc-container dc-split dc-split-tight">
-        <div class="dc-animate-in">
-            <div class="dc-kicker">How it works</div>
-            <h2 class="dc-h2">Three gentle steps. One lovely night.</h2>
-            <ol class="dc-steps-list">
-                <li><strong>Share your availability</strong> — what you want to do, when, and the vibe you’re hoping for.</li>
-                <li><strong>Browse or receive join requests</strong> — find a plan that fits, or welcome a thoughtful invite.</li>
-                <li><strong>Meet with intention</strong> — public, respectful, and easy to leave whenever you want.</li>
-            </ol>
-            <a class="dc-btn dc-btn-primary" href="/register">Start free—it’s quick</a>
-        </div>
-        <div class="dc-image-frame dc-image-tall dc-img-overlay-wrap dc-animate-in dc-animate-delay-1">
-            <img class="dc-media-cover"
-                 src="https://images.unsplash.com/photo-1528605105345-5344ea20e269?auto=format&amp;fit=crop&amp;w=1600&amp;q=80"
-                 alt="Friends toasting with drinks in golden evening light"
-                 loading="lazy"
-                 decoding="async" />
-        </div>
-    </div>
-</section>
-
-<section class="dc-section dc-section-compact-sm dc-section-mood-dusk">
-    <div class="dc-container">
-        <div class="dc-kicker">A few kind words</div>
-        <h2 class="dc-h2">What people tell us</h2>
-        <p class="dc-lead">Early voices from people who wanted nights out to feel lighter, clearer, and more human.</p>
-        <div class="dc-testimonials dc-grid-tight">
-            <figure class="dc-testimonial">
-                <blockquote>
-                    I shared “wine and a walk” and someone connected on the same wavelength. It felt easy—not like an interview.
-                </blockquote>
-                <footer>
-                    — <span class="dc-place">Nina · Portland</span>
-                </footer>
-            </figure>
-            <figure class="dc-testimonial">
-                <blockquote>
-                    I liked that everything was upfront. We met for coffee first, kept it short, and both left smiling.
-                </blockquote>
-                <footer>
-                    — <span class="dc-place">Ellis · Chicago</span>
-                </footer>
-            </figure>
-            <figure class="dc-testimonial">
-                <blockquote>
-                    Finally something that isn’t endless messaging. We had a plan, a time, and a lovely night downtown.
-                </blockquote>
-                <footer>
-                    — <span class="dc-place">Sam · Austin</span>
-                </footer>
-            </figure>
-        </div>
-    </div>
-</section>
-
-<section class="dc-section dc-section-compact-sm">
-    <div class="dc-container">
-        <div class="dc-kicker">Inspiration</div>
-        <h2 class="dc-h2">Moods worth borrowing</h2>
-        <p class="dc-lead">Steal a spark—or bring your own. Each card is a starting point, not a script.</p>
-        <div class="dc-grid dc-grid-3 dc-grid-tight">
-            <article class="dc-card dc-card-media dc-card-premium">
-                <div class="dc-card-media-frame">
-                    <img src="https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Cocktails at sunset" loading="lazy" decoding="async" />
-                </div>
-                <div class="dc-card-pad">
-                    <div class="dc-h3">Rooftop golden hour</div>
-                    <p class="dc-muted" style="margin:0;">Drinks while the sky turns amber—easy to extend or keep sweet and short.</p>
-                </div>
-            </article>
-            <article class="dc-card dc-card-media dc-card-premium">
-                <div class="dc-card-media-frame">
-                    <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Candlelit dinner table" loading="lazy" decoding="async" />
-                </div>
-                <div class="dc-card-pad">
-                    <div class="dc-h3">Cozy dinner for two</div>
-                    <p class="dc-muted" style="margin:0;">Low light, great flavors, conversation that flows without forcing it.</p>
-                </div>
-            </article>
-            <article class="dc-card dc-card-media dc-card-premium">
-                <div class="dc-card-media-frame">
-                    <img src="https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Coffee shop interior" loading="lazy" decoding="async" />
-                </div>
-                <div class="dc-card-pad">
-                    <div class="dc-h3">Coffee &amp; bookstore</div>
-                    <p class="dc-muted" style="margin:0;">Slow, curious, and warm—perfect when you want a softer first hello.</p>
-                </div>
-            </article>
-            <article class="dc-card dc-card-media dc-card-premium">
-                <div class="dc-card-media-frame">
-                    <img src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Movie theater seats" loading="lazy" decoding="async" />
-                </div>
-                <div class="dc-card-pad">
-                    <div class="dc-h3">Film &amp; dessert</div>
-                    <p class="dc-muted" style="margin:0;">Shared snacks, a great story, then something sweet just down the block.</p>
-                </div>
-            </article>
-            <article class="dc-card dc-card-media dc-card-premium">
-                <div class="dc-card-media-frame">
-                    <img src="https://images.unsplash.com/photo-1519677100203-a0e668c92439?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="City street at night" loading="lazy" decoding="async" />
-                </div>
-                <div class="dc-card-pad">
-                    <div class="dc-h3">Downtown evening walk</div>
-                    <p class="dc-muted" style="margin:0;">Lights, easy steps, and room to talk without a big agenda.</p>
-                </div>
-            </article>
-            <article class="dc-card dc-card-media dc-card-premium">
-                <div class="dc-card-media-frame">
-                    <img src="https://images.unsplash.com/photo-1544148103-07714bf70d13?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Warm string lights outdoors" loading="lazy" decoding="async" />
-                </div>
-                <div class="dc-card-pad">
-                    <div class="dc-h3">Patio &amp; string lights</div>
-                    <p class="dc-muted" style="margin:0;">Soft glow, relaxed pacing, laughter that arrives on its own.</p>
-                </div>
-            </article>
-        </div>
-    </div>
-</section>
-
-<section class="dc-section dc-trust-band">
-    <div class="dc-container">
-        <div class="dc-kicker">Trust &amp; safety</div>
-        <h2 class="dc-h2">Respect is the default.</h2>
-        <div class="dc-grid dc-grid-3 dc-grid-tight">
-            <div class="dc-card dc-card-pad dc-card-premium">
-                <div class="dc-h3">Real profiles</div>
-                <p class="dc-muted" style="margin:0;">A little context goes a long way—bios, interests, and photos that feel human.</p>
-            </div>
-            <div class="dc-card dc-card-pad dc-card-premium">
-                <div class="dc-h3">Join requests stay courteous</div>
-                <p class="dc-muted" style="margin:0;">Short messages, simple accept or decline—no spammy nudges.</p>
-            </div>
-            <div class="dc-card dc-card-pad dc-card-premium">
-                <div class="dc-h3">No-pressure meetups</div>
-                <p class="dc-muted" style="margin:0;">We’re here for memorable nights out—never sketchy, never transactional.</p>
-            </div>
-        </div>
-    </div>
 </section>
 
 <section class="dc-section dc-section-compact-sm">
     <div class="dc-container">
         <div class="dc-cta-final dc-card-premium">
             <div class="dc-cta-final-copy">
-                <h2 class="dc-h2" style="margin-bottom: 8px;">Your evening, your pace.</h2>
-                <p class="dc-muted" style="margin:0;">Peek at who’s out, share what you’re in the mood for, and keep the whole thing feeling light.</p>
+                <h2 class="dc-h2" style="margin-bottom: 8px;">Plan less. Live more.</h2>
+                <p class="dc-muted" style="margin: 0;">Nytrova is your social launchpad for tonight. Bring the spark, we handle the structure.</p>
             </div>
             <div class="dc-cta-final-actions">
                 <a class="dc-btn dc-btn-primary" href="/register">Join Nytrova</a>
-                <a class="dc-btn dc-btn-secondary" href="/login?ReturnUrl=/tonight/browse">Browse tonight</a>
+                <a class="dc-btn dc-btn-secondary" href="/login?ReturnUrl=/tonight/browse">Log in</a>
             </div>
         </div>
     </div>
 </section>
+
+@code {
+    // ── Happening Tonight ──────────────────────────────────────────────────────
+    private readonly IReadOnlyList<PlanCardViewModel> happeningTonight =
+    [
+        new PlanCardViewModel
+        {
+            Title        = "Rooftop Drinks + City Walk",
+            Description  = "Start with cocktails on the terrace, then a short downtown walk before the rush.",
+            HostName     = "Alex",
+            Location     = "Chicago, IL",
+            DateTimeLabel = "Tonight · 8:15 PM",
+            SpotsLeft    = 2,
+            Badges       = [new PlanCardBadge("Happening Now", "tonight"), new PlanCardBadge("Hot", "trending")],
+            Tags         = ["Nightlife", "Casual", "21+"],
+            ImageUrl     = "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=1400&q=85",
+            CtaLabel     = "View plan",
+            CtaHref      = "/login?ReturnUrl=/tonight/browse"
+        },
+        new PlanCardViewModel
+        {
+            Title        = "Late Dinner at Harbor House",
+            Description  = "Relaxed dinner with room for good conversation and a short dessert stop after.",
+            HostName     = "Nina",
+            Location     = "Seattle, WA",
+            DateTimeLabel = "Tonight · 7:30 PM",
+            ParticipantsJoined = 4,
+            MaxParticipants    = 6,
+            Badges       = [new PlanCardBadge("Tonight", "tonight")],
+            Tags         = ["Dinner", "$$", "Small group"],
+            ImageUrl     = "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1400&q=85",
+            CtaLabel     = "View plan",
+            CtaHref      = "/login?ReturnUrl=/tonight/browse"
+        },
+        new PlanCardViewModel
+        {
+            Title        = "Coffee + Bookstore Loop",
+            Description  = "Low-pressure meetup: coffee first, then browse the nearby indie shelves together.",
+            HostName     = "Sam",
+            Location     = "Austin, TX",
+            DateTimeLabel = "Tonight · 6:45 PM",
+            ParticipantsJoined = 7,
+            Badges       = [new PlanCardBadge("Tonight", "tonight"), new PlanCardBadge("Low-key", "new")],
+            Tags         = ["Coffee", "Easy vibe", "1:1 OK"],
+            ImageUrl     = "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1400&q=85",
+            CtaLabel     = "View plan",
+            CtaHref      = "/login?ReturnUrl=/tonight/browse"
+        }
+    ];
+
+    // ── Starting Soon ──────────────────────────────────────────────────────────
+    private readonly IReadOnlyList<PlanCardViewModel> startingSoon =
+    [
+        new PlanCardViewModel
+        {
+            Title        = "Bouldering + Tacos After",
+            Description  = "An hour on the wall, then the whole group walks to tacos. No climbing experience needed.",
+            HostName     = "Lee",
+            Location     = "Denver, CO",
+            DateTimeLabel = "Starts in 40 min",
+            SpotsLeft    = 3,
+            Badges       = [new PlanCardBadge("Starting Soon", "starting-soon")],
+            Tags         = ["Active", "$", "Social"],
+            ImageUrl     = "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1400&q=85",
+            CtaLabel     = "Join plan",
+            CtaHref      = "/login?ReturnUrl=/tonight/browse"
+        },
+        new PlanCardViewModel
+        {
+            Title        = "Art Walk + Wine Bar",
+            Description  = "Gallery loop through SoWa, then finish at the wine bar around the corner.",
+            HostName     = "Sophie",
+            Location     = "Boston, MA",
+            DateTimeLabel = "Starts in 1 hr 15 min",
+            ParticipantsJoined = 3,
+            MaxParticipants    = 8,
+            Badges       = [new PlanCardBadge("Starting Soon", "starting-soon"), new PlanCardBadge("New", "new")],
+            Tags         = ["Art", "$$", "Evening"],
+            ImageUrl     = "https://images.unsplash.com/photo-1528605105345-5344ea20e269?auto=format&fit=crop&w=1400&q=85",
+            CtaLabel     = "Join plan",
+            CtaHref      = "/login?ReturnUrl=/tonight/browse"
+        },
+        new PlanCardViewModel
+        {
+            Title        = "Vinyl Night at the Bridge Bar",
+            Description  = "Records spinning all night. Show up solo, leave with a playlist and a few new faces.",
+            HostName     = "Dex",
+            Location     = "Nashville, TN",
+            DateTimeLabel = "Starts in 55 min",
+            ParticipantsJoined = 11,
+            Badges       = [new PlanCardBadge("Starting Soon", "starting-soon"), new PlanCardBadge("Popular", "popular")],
+            Tags         = ["Music", "Bar", "Night out"],
+            ImageUrl     = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1400&q=85",
+            CtaLabel     = "Join plan",
+            CtaHref      = "/login?ReturnUrl=/tonight/browse"
+        }
+    ];
+
+    // ── Trending Plans ─────────────────────────────────────────────────────────
+    private readonly IReadOnlyList<PlanCardViewModel> trendingPlans =
+    [
+        new PlanCardViewModel
+        {
+            Title        = "Jazz Bar + Dessert Crawl",
+            Description  = "Two curated stops: a jazz bar first, then a dessert spot around the corner.",
+            HostName     = "Maya",
+            Location     = "Portland, OR",
+            DateTimeLabel = "Tomorrow · 8:00 PM",
+            ParticipantsJoined = 23,
+            Badges       = [new PlanCardBadge("Trending", "trending"), new PlanCardBadge("Verified vibe", "tonight")],
+            Tags         = ["Music", "$$", "Small group"],
+            ImageUrl     = "https://images.unsplash.com/photo-1415201364774-f6f0bb35f28f?auto=format&fit=crop&w=1400&q=85",
+            CtaLabel     = "See details",
+            CtaHref      = "/login?ReturnUrl=/tonight/browse"
+        },
+        new PlanCardViewModel
+        {
+            Title        = "Sunset Patio and Tacos",
+            Description  = "Casual outdoor setup with plenty of room, great light, and easy exits.",
+            HostName     = "Jordan",
+            Location     = "San Diego, CA",
+            DateTimeLabel = "Tomorrow · 7:00 PM",
+            ParticipantsJoined = 19,
+            Badges       = [new PlanCardBadge("Popular", "popular")],
+            Tags         = ["Outdoor", "$-$$", "Social"],
+            ImageUrl     = "https://images.unsplash.com/photo-1551218808-94e220e084d2?auto=format&fit=crop&w=1400&q=85",
+            CtaLabel     = "See details",
+            CtaHref      = "/login?ReturnUrl=/tonight/browse"
+        },
+        new PlanCardViewModel
+        {
+            Title        = "Film Night + Nightcap",
+            Description  = "Catch an indie screening, then continue nearby if everyone is still in.",
+            HostName     = "Chris",
+            Location     = "Denver, CO",
+            DateTimeLabel = "Friday · 8:40 PM",
+            SpotsLeft    = 3,
+            Badges       = [new PlanCardBadge("Trending", "trending")],
+            Tags         = ["Film", "Night out", "Cinema"],
+            ImageUrl     = "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1400&q=85",
+            CtaLabel     = "See details",
+            CtaHref      = "/login?ReturnUrl=/tonight/browse"
+        }
+    ];
+}

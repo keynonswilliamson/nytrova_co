@@ -1,0 +1,34 @@
+<section class="dc-section dc-section-compact-sm">
+    <div class="dc-container">
+        <div class="dc-row" style="justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
+            <div>
+                @if (!string.IsNullOrWhiteSpace(Kicker))
+                {
+                    <div class="dc-kicker">@Kicker</div>
+                }
+                <h2 class="dc-h2" style="margin-bottom: 6px;">@Title</h2>
+                @if (!string.IsNullOrWhiteSpace(Subtitle))
+                {
+                    <p class="dc-lead" style="margin: 0;">@Subtitle</p>
+                }
+            </div>
+            @if (!string.IsNullOrWhiteSpace(ActionHref) && !string.IsNullOrWhiteSpace(ActionLabel))
+            {
+                <a class="dc-btn dc-btn-secondary dc-btn-sm" href="@ActionHref">@ActionLabel</a>
+            }
+        </div>
+
+        <div class="dc-grid dc-grid-3">
+            @ChildContent
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Kicker { get; set; }
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? ActionLabel { get; set; }
+    [Parameter] public string? ActionHref { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

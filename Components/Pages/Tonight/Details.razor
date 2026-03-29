@@ -25,10 +25,22 @@ else if (plan is null)
 else
 {
     <div class="dc-container dc-section">
-        <div class="dc-kicker">Tonight</div>
-        <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
-            <h1 class="dc-h1" style="margin-bottom: 4px;">@plan.Title</h1>
-            <span class="dc-pill">@StatusBadge</span>
+        <div class="dc-page-hero">
+            <div class="dc-kicker">Plan details</div>
+            <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
+                <h1 class="dc-h1" style="margin-bottom: 4px;">@plan.Title</h1>
+                <span class="dc-pill">@StatusBadge</span>
+            </div>
+
+            <div class="dc-tagrow" style="margin-bottom: 14px;">
+                <span class="dc-tag">@plan.City, @plan.State</span>
+                <span class="dc-tag">@plan.PlanDate.ToString("MMM d") | @plan.Time.ToString("h:mm tt")</span>
+                <span class="dc-tag">@plan.Budget</span>
+                <span class="dc-tag">@plan.VenueType</span>
+                <span class="dc-tag">@plan.Vibe</span>
+            </div>
+
+            <div class="dc-muted" style="margin-bottom: 0;">Posted @RelativeTime(plan.CreatedAt) | @ActivityLine</div>
         </div>
 
         @if (!string.IsNullOrWhiteSpace(successMessage))
@@ -41,16 +53,6 @@ else
         {
             <div class="dc-error" style="margin: 8px 0 14px;">@lifecycleError</div>
         }
-
-        <div class="dc-tagrow" style="margin-bottom: 14px;">
-            <span class="dc-tag">@plan.City, @plan.State</span>
-            <span class="dc-tag">@plan.PlanDate.ToString("MMM d") - @plan.Time.ToString("h:mm tt")</span>
-            <span class="dc-tag">@plan.Budget</span>
-            <span class="dc-tag">@plan.VenueType</span>
-            <span class="dc-tag">@plan.Vibe</span>
-        </div>
-
-        <div class="dc-muted" style="margin-bottom: 16px;">Posted @RelativeTime(plan.CreatedAt) - @ActivityLine</div>
 
         <div class="dc-split">
             <div class="dc-card dc-card-pad">
@@ -125,7 +127,7 @@ else
                     <img class="dc-avatar" src="@(string.IsNullOrEmpty(host?.PhotoUrl) ? "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=200&q=80" : host!.PhotoUrl)" alt="" />
                     <div>
                         <div style="font-weight: 900; font-size: 1.1rem;">@host?.FirstName</div>
-                        <div class="dc-muted">@host?.City, @host?.State@(host?.Age is int a ? $" � {a}" : "")</div>
+                        <div class="dc-muted">@host?.City, @host?.State@(host?.Age is int a ? $" | {a}" : "")</div>
                     </div>
                 </div>
                 <p class="dc-muted" style="margin-top: 12px;">@host?.Bio</p>
@@ -152,9 +154,9 @@ else
             <div class="dc-card dc-card-pad dc-card-premium" style="margin-top: 20px;">
                 <h2 class="dc-h2" style="font-size: 1.2rem; margin-bottom: 6px;">Host controls</h2>
                 <p class="dc-muted" style="margin: 0 0 14px;">
-                    <strong style="color: var(--dc-ink);">@hostPendingCount</strong> pending �
-                    <strong style="color: var(--dc-ink);">@acceptedJoinCount</strong> accepted �
-                    <strong style="color: var(--dc-ink);">@acceptedJoinCount/@maxJoinSlots</strong> spots filled �
+                    <strong style="color: var(--dc-ink);">@hostPendingCount</strong> pending |
+                    <strong style="color: var(--dc-ink);">@acceptedJoinCount</strong> accepted |
+                    <strong style="color: var(--dc-ink);">@acceptedJoinCount/@maxJoinSlots</strong> spots filled |
                     @HostStatusLine
                 </p>
                 <div class="dc-row" style="gap: 10px; flex-wrap: wrap; align-items: center;">
@@ -176,7 +178,7 @@ else
 
             <div class="dc-card dc-card-pad" style="margin-top: 14px;">
                 <h2 class="dc-h2" style="font-size: 1.2rem; margin-bottom: 6px;">Requests for this plan</h2>
-                <p class="dc-muted" style="margin: 0 0 12px;">Respond quickly and keep it respectful�public meetups only.</p>
+                <p class="dc-muted" style="margin: 0 0 12px;">Respond quickly and keep it respectful. Public meetups only.</p>
 
                 @if (!string.IsNullOrEmpty(hostRequestsError))
                 {
@@ -251,7 +253,7 @@ else
                         }
                         else
                         {
-                            <p class="dc-muted" style="margin: 10px 0 0;">Confirmed for @plan!.PlanDate.ToString("MMM d") � @plan!.Time.ToString("h:mm tt") � @plan!.City, @plan!.State</p>
+                            <p class="dc-muted" style="margin: 10px 0 0;">Confirmed for @plan!.PlanDate.ToString("MMM d") | @plan!.Time.ToString("h:mm tt") | @plan!.City, @plan!.State</p>
                             <div style="display: grid; gap: 12px; margin-top: 12px;">
                                 @foreach (var r in acceptedIncoming)
                                 {
@@ -264,7 +266,7 @@ else
                                                 {
                                                     <span class="dc-pill" style="padding: 6px 10px; font-size: 0.8rem; margin-top: 6px;">Profile complete</span>
                                                 }
-                                                <div class="dc-muted" style="font-size: 0.86rem;">Confirmed � @RelativeTime(r.RespondedAtUtc ?? r.CreatedAtUtc)</div>
+                                                <div class="dc-muted" style="font-size: 0.86rem;">Confirmed | @RelativeTime(r.RespondedAtUtc ?? r.CreatedAtUtc)</div>
                                             </div>
                                             <span class="dc-pill">Confirmed</span>
                                         </div>
@@ -284,7 +286,7 @@ else
         <div class="dc-spacer"></div>
 
         <TrustSafetyStrip Title="Meet in public first">
-            Nytrova is built for respectful, public meetups�coffee shops, restaurants, venues, and well-lit places. Take your time, stay in control, and leave whenever you want.
+            Nytrova is built for respectful, public meetups: coffee shops, restaurants, venues, and well-lit places. Take your time, stay in control, and leave whenever you want.
         </TrustSafetyStrip>
 
         <div class="dc-spacer"></div>
@@ -316,7 +318,7 @@ else
     <div class="dc-modal-backdrop" @onclick="CloseModal">
         <div class="dc-modal" @onclick:stopPropagation="true">
             <h2 class="dc-h2" style="font-size: 1.25rem;">Send a join request</h2>
-            <p class="dc-muted">A short, kind note goes a long way. Keep it friendly and respect boundaries�no pressure, ever.</p>
+            <p class="dc-muted">A short, kind note goes a long way. Keep it friendly and respect boundaries, no pressure ever.</p>
             @if (!string.IsNullOrEmpty(modalError))
             {
                 <div class="dc-error" style="margin-bottom: 10px;">@modalError</div>
@@ -523,8 +525,8 @@ else
         {
             if (plan is null) return "";
             var today = DateOnly.FromDateTime(DateTime.Today);
-            if (plan.PlanDate < today) return "This plan is in the past, so you can�t accept new guests.";
-            if (acceptedJoinCount >= maxJoinSlots) return "You�re at capacity. Decline pending requests or create a new plan.";
+            if (plan.PlanDate < today) return "This plan is in the past, so you cannot accept new guests.";
+            if (acceptedJoinCount >= maxJoinSlots) return "You are at capacity. Decline pending requests or create a new plan.";
             if (plan.Status != PlanStatus.Active) return "This plan is paused. Reactivate it to accept someone.";
             return "Accept is unavailable right now.";
         }
@@ -541,7 +543,7 @@ else
         {
             if (plan is not { Status: PlanStatus.Deactivated } p) return null;
             var today = DateOnly.FromDateTime(DateTime.Today);
-            if (p.PlanDate < today) return "This plan�s date has passed�post a new plan to go live.";
+            if (p.PlanDate < today) return "This plan date has passed. Post a new plan to go live.";
             if (acceptedJoinCount >= maxJoinSlots) return "This plan is full. Free a spot before reactivating.";
             return null;
         }
@@ -557,25 +559,25 @@ else
         ? $"{acceptedJoinCount} of {maxJoinSlots} join spots filled"
         : acceptedJoinCount >= 1
             ? "The host has already accepted someone for this one-on-one plan."
-            : "1 joiner � first accepted match closes the plan.";
+            : "1 joiner | first accepted match closes the plan.";
 
     private string ActivityLine => plan is null
         ? ""
-        : $"{acceptedJoinCount} accepted � {(maxJoinSlots - acceptedJoinCount > 0 ? "Open spots left" : "At capacity")}";
+        : $"{acceptedJoinCount} accepted | {(maxJoinSlots - acceptedJoinCount > 0 ? "Open spots left" : "At capacity")}";
 
     private string CannotRequestReason
     {
         get
         {
-            if (plan is null) return "This plan isn�t taking new requests right now.";
+            if (plan is null) return "This plan is not taking new requests right now.";
             if (viewerRequestStatus == PlanRequestStatus.Accepted) return "You're already accepted for this plan.";
             if (viewerRequestStatus == PlanRequestStatus.Declined) return "This request was declined. Browse other plans to send a new note.";
             if (alreadyRequested) return "Your request is still pending.";
             if (plan.Status != PlanStatus.Active) return "This plan is paused and not taking new requests.";
             var today = DateOnly.FromDateTime(DateTime.Today);
-            if (plan.PlanDate < today) return "This plan�s date has passed.";
+            if (plan.PlanDate < today) return "This plan date has passed.";
             if (acceptedJoinCount >= maxJoinSlots) return "This plan is full right now.";
-            return "This plan isn�t taking new requests right now.";
+            return "This plan is not taking new requests right now.";
         }
     }
 

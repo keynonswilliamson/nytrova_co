@@ -49,7 +49,7 @@
   --dc-radius-sm: 12px;
   --dc-max: 1200px;
   --font-sans: "Manrope", "Segoe UI", system-ui, sans-serif;
-  --font-display: "Sora", "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Manrope", "Segoe UI", system-ui, sans-serif;
   --font-brand: "Sora", "Manrope", "Segoe UI", system-ui, sans-serif;
 }
 
@@ -138,9 +138,9 @@ a {
 }
 
 .dc-kicker {
-  letter-spacing: 0.16em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   font-weight: 800;
   color: color-mix(in srgb, var(--nytrova-purple-600) 78%, var(--nytrova-navy-900));
   padding-bottom: 6px;
@@ -156,32 +156,32 @@ a {
 
 .dc-h1 {
   font-family: var(--font-display);
-  font-size: clamp(2.2rem, 4vw, 3.6rem);
-  line-height: 1.16;
+  font-size: clamp(2rem, 3.6vw, 3.15rem);
+  line-height: 1.14;
   margin: 0 0 12px;
   color: var(--dc-heading);
-  font-weight: 700;
-  letter-spacing: -0.022em;
+  font-weight: 800;
+  letter-spacing: -0.015em;
 }
 
 .dc-h2 {
   font-family: var(--font-display);
-  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  font-size: clamp(1.45rem, 2.2vw, 2rem);
   line-height: 1.2;
   margin: 0 0 10px;
   color: var(--dc-heading);
-  font-weight: 700;
-  letter-spacing: -0.016em;
+  font-weight: 800;
+  letter-spacing: -0.012em;
 }
 
 .dc-h3 {
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  line-height: 1.25;
+  font-size: 1.16rem;
+  line-height: 1.28;
   margin: 0 0 8px;
   color: var(--dc-heading);
-  font-weight: 700;
-  letter-spacing: -0.008em;
+  font-weight: 750;
+  letter-spacing: -0.006em;
 }
 
 .dc-lead {

@@ -8,18 +8,19 @@
           MetaDescription="Create a free Nytrova account, set up your profile, and start sharing or joining tonight’s public meetup plans."
           OpenGraphTitle="Join Nytrova" />
 
-<div class="dc-container dc-section" style="max-width: 560px;">
-    <a href="/" class="dc-page-mark-link" aria-label="Nytrova home">
-        <img class="dc-brand-mark-img dc-brand-mark-img--page" src="images/branding/nytrova-mark.svg" width="512" height="512" alt="" />
-    </a>
-    <div class="dc-kicker">Welcome in</div>
-    <h1 class="dc-h1">Create your account</h1>
-    <p class="dc-lead">A few details—then we’ll help you set up a friendly profile.</p>
-    <p class="dc-muted" style="margin: 0 0 4px; font-size: 0.92rem; max-width: 42ch;">
-        By joining, you agree to keep things respectful. Nytrova is for public, opt-in meetups—never pressure, never sketchy.
-    </p>
+<div class="dc-container dc-section">
+    <div class="dc-auth-shell">
+        <a href="/" class="dc-page-mark-link" aria-label="Nytrova home">
+            <img class="dc-brand-mark-img dc-brand-mark-img--page" src="images/branding/nytrova-mark.svg" width="512" height="512" alt="" />
+        </a>
+        <div class="dc-kicker">Join Nytrova</div>
+        <h1 class="dc-h1">Create your account in under a minute.</h1>
+        <p class="dc-lead">Then post, browse, and join plans built for tonight.</p>
+        <p class="dc-muted" style="margin: 0 0 4px; font-size: 0.92rem; max-width: 42ch;">
+            This is a public-meetup platform: consent, clarity, and respect are the baseline.
+        </p>
 
-    <div class="dc-card dc-card-pad" style="margin-top: 18px;">
+        <div class="dc-card dc-card-pad dc-auth-card">
         @if (!string.IsNullOrEmpty(errorMessage))
         {
             <div class="dc-error" style="margin-bottom: 12px;">@errorMessage</div>
@@ -56,6 +57,7 @@
         <p class="dc-muted" style="margin-top: 14px; margin-bottom: 0;">
             Already have an account? <a href="/login" class="dc-link">Log in</a>
         </p>
+        </div>
     </div>
 </div>
 

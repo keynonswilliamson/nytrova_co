@@ -9,14 +9,18 @@
           MetaDescription="Signed-in area: browse active tonight plans on Nytrova."
           Robots="noindex, nofollow" />
 
-<div class="dc-container dc-section">
-    <div class="dc-browse-page-header dc-animate-in">
-        <div class="dc-kicker">Tonight</div>
-        <h1 class="dc-h1">See who's out</h1>
-        <p class="dc-lead">Live plans, fresh activity, and clear next steps. Move fast when a vibe feels right.</p>
+<div class="dc-container dc-section dc-browse-shell">
+    <div class="dc-page-hero dc-browse-page-header dc-animate-in">
+        <div class="dc-kicker">Discover</div>
+        <h1 class="dc-h1">Find tonight plans worth saying yes to.</h1>
+        <p class="dc-lead">Live plans, clear timing, and instant scanability. Filter fast, spot the vibe, and move into action.</p>
+        <div class="dc-page-hero-actions">
+            <a class="dc-btn dc-btn-primary dc-btn-sm" href="/tonight/create">Create your own plan</a>
+            <a class="dc-btn dc-btn-secondary dc-btn-sm" href="/dashboard">Go to dashboard</a>
+        </div>
     </div>
 
-    <div class="dc-card dc-card-pad dc-filter-panel dc-animate-in dc-animate-delay-1" style="margin-top: 22px;">
+    <div class="dc-card dc-card-pad dc-filter-panel dc-page-surface dc-animate-in dc-animate-delay-1" style="margin-top: 22px;">
         <div class="dc-grid dc-grid-3">
             <div class="dc-field" style="margin-bottom: 0;">
                 <label class="dc-label">City</label>
@@ -104,71 +108,141 @@
     }
     else
     {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var now = TimeOnly.FromDateTime(DateTime.Now);
+
+        var happeningTonight = items
+            .Where(r => r.PlanDate == today)
+            .OrderBy(r => r.Time)
+            .ThenByDescending(r => r.PendingRequestCount)
+            .Take(6)
+            .ToList();
+
+        var reservedIds = happeningTonight.Select(r => r.Id).ToHashSet();
+
+        var startingSoon = items
+            .Where(r => !reservedIds.Contains(r.Id))
+            .Where(r =>
+                (r.PlanDate == today && r.Time >= now.AddHours(-1))
+                || r.PlanDate == today.AddDays(1))
+            .OrderBy(r => r.PlanDate)
+            .ThenBy(r => r.Time)
+            .Take(6)
+            .ToList();
+
+        foreach (var id in startingSoon.Select(r => r.Id))
+        {
+            reservedIds.Add(id);
+        }
+
+        var trending = items
+            .Where(r => !reservedIds.Contains(r.Id))
+            .OrderByDescending(r => r.PendingRequestCount)
+            .ThenByDescending(r => r.AcceptedJoinCount)
+            .ThenBy(r => r.PlanDate)
+            .ThenBy(r => r.Time)
+            .Take(6)
+            .ToList();
+
+        if (trending.Count == 0)
+        {
+            trending = items
+                .Where(r => !reservedIds.Contains(r.Id))
+                .OrderByDescending(r => r.AcceptedJoinCount)
+                .ThenBy(r => r.PlanDate)
+                .ThenBy(r => r.Time)
+                .Take(6)
+                .ToList();
+        }
+
+        var sections = new List<BrowseSection>
+        {
+            new("Happening Tonight", "Plans with same-day energy. Best for immediate action.", happeningTonight),
+            new("Starting Soon", "Near-term plans for the next few hours and tomorrow.", startingSoon),
+            new("Trending", "Popular plans getting the most joins and attention.", trending)
+        };
+
         <p class="dc-muted" style="margin-top: 28px; margin-bottom: 12px;">@resultSummary</p>
-        <div class="dc-grid dc-grid-3" style="margin-top: 0;">
-            @foreach (var row in items)
+
+        <div class="dc-discovery-stack">
+            @foreach (var group in sections.Where(s => s.Rows.Count > 0))
             {
-                <article class="dc-browse-card dc-animate-in">
-                    <div class="dc-browse-card-media">
-                        <img src="@CardImageUrl(row.Id, row.VenueType)" alt="" loading="lazy" decoding="async" />
-                        <div class="dc-browse-card-venue">
-                            <span>@row.VenueType</span>
-                            <span>@row.Vibe</span>
+                <section class="dc-discovery-section dc-animate-in">
+                    <div class="dc-discovery-head">
+                        <div>
+                            <h2 class="dc-h2">@group.Title</h2>
+                            <p class="dc-muted" style="margin: 0;">@group.Subtitle</p>
                         </div>
-                        <div class="dc-browse-card-when">@row.DateLabel at @row.Time.ToString("h:mm tt")</div>
+                        <span class="dc-pill">@group.Rows.Count plan(s)</span>
                     </div>
-                    <div class="dc-browse-card-body">
-                        <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 8px;">
-                            <div class="dc-browse-card-title" style="margin-bottom: 4px;">@row.Title</div>
-                            <span class="dc-pill">@row.StatusBadge</span>
-                        </div>
 
-                        <div class="dc-browse-card-meta" style="margin-top: 2px;">
-                            <img class="dc-avatar" src="@(string.IsNullOrEmpty(row.PhotoUrl) ? "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=200&q=80" : row.PhotoUrl)" alt="" />
-                            <div>
-                                <div class="dc-browse-card-name">Hosted by @row.FirstName</div>
-                                <div class="dc-browse-card-loc">@row.City, @row.State - @row.PostedLabel</div>
-                            </div>
-                        </div>
-
-                        <p class="dc-browse-card-desc" style="margin-top: 10px;">@row.Description</p>
-
-                        <p class="dc-muted" style="font-size: 0.88rem; margin: 8px 0 12px;">
-                            <strong>Looking for:</strong> @row.LookingFor
-                        </p>
-
-                        <div class="dc-tagrow" style="margin: 0 0 8px;">
-                            <span class="dc-tag" style="border-color: color-mix(in srgb, var(--nytrova-purple-600) 35%, transparent); background: color-mix(in srgb, white 88%, var(--nytrova-purple-600) 12%); font-weight: 700;">@row.UrgencyShortLabel</span>
-                            @if (!string.IsNullOrWhiteSpace(row.Budget))
-                            {
-                                <span class="dc-tag">@row.Budget</span>
-                            }
-                            @if (row.IsGroupOpen)
-                            {
-                                <span class="dc-tag">Group - @row.CapacityShortLabel</span>
-                            }
-                            else
-                            {
-                                <span class="dc-tag">One-on-one - @row.CapacityShortLabel</span>
-                            }
-                        </div>
-
-                        <p class="dc-muted" style="font-size: 0.86rem; margin: 0 0 12px;">@row.ActivityLine</p>
-
-                        @if (row.ActionDisabled)
+                    <div class="dc-grid dc-grid-3" style="margin-top: 0;">
+                        @foreach (var row in group.Rows)
                         {
-                            <button type="button" class="dc-btn dc-btn-secondary dc-btn-sm dc-btn-block" disabled>@row.ActionLabel</button>
-                            @if (!string.IsNullOrWhiteSpace(row.DisabledHint))
-                            {
-                                <p class="dc-muted" style="font-size: 0.85rem; margin: 8px 0 0;">@row.DisabledHint</p>
-                            }
-                        }
-                        else
-                        {
-                            <a class="dc-btn dc-btn-primary dc-btn-sm dc-btn-block" href="/tonight/@row.Id">@row.ActionLabel</a>
+                            <article class="dc-browse-card">
+                                <div class="dc-browse-card-media">
+                                    <img src="@CardImageUrl(row.Id, row.VenueType)" alt="" loading="lazy" decoding="async" />
+                                    <div class="dc-browse-card-venue">
+                                        <span>@row.VenueType</span>
+                                        <span>@row.Vibe</span>
+                                    </div>
+                                    <div class="dc-browse-card-when">@row.DateLabel at @row.Time.ToString("h:mm tt")</div>
+                                </div>
+                                <div class="dc-browse-card-body">
+                                    <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 8px;">
+                                        <div class="dc-browse-card-title" style="margin-bottom: 4px;">@row.Title</div>
+                                        <span class="dc-pill">@row.StatusBadge</span>
+                                    </div>
+
+                                    <div class="dc-browse-card-meta" style="margin-top: 2px;">
+                                        <img class="dc-avatar" src="@(string.IsNullOrEmpty(row.PhotoUrl) ? "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=200&q=80" : row.PhotoUrl)" alt="" />
+                                        <div>
+                                            <div class="dc-browse-card-name">Hosted by @row.FirstName</div>
+                                            <div class="dc-browse-card-loc">@row.City, @row.State - @row.PostedLabel</div>
+                                        </div>
+                                    </div>
+
+                                    <p class="dc-browse-card-desc" style="margin-top: 10px;">@row.Description</p>
+
+                                    <p class="dc-muted" style="font-size: 0.88rem; margin: 8px 0 12px;">
+                                        <strong>Looking for:</strong> @row.LookingFor
+                                    </p>
+
+                                    <div class="dc-tagrow" style="margin: 0 0 8px;">
+                                        <span class="dc-tag" style="border-color: color-mix(in srgb, var(--nytrova-purple-600) 35%, transparent); background: color-mix(in srgb, white 88%, var(--nytrova-purple-600) 12%); font-weight: 700;">@row.UrgencyShortLabel</span>
+                                        @if (!string.IsNullOrWhiteSpace(row.Budget))
+                                        {
+                                            <span class="dc-tag">@row.Budget</span>
+                                        }
+                                        @if (row.IsGroupOpen)
+                                        {
+                                            <span class="dc-tag">Group - @row.CapacityShortLabel</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="dc-tag">One-on-one - @row.CapacityShortLabel</span>
+                                        }
+                                    </div>
+
+                                    <p class="dc-muted" style="font-size: 0.86rem; margin: 0 0 12px;">@row.ActivityLine</p>
+
+                                    @if (row.ActionDisabled)
+                                    {
+                                        <button type="button" class="dc-btn dc-btn-secondary dc-btn-sm dc-btn-block" disabled>@row.ActionLabel</button>
+                                        @if (!string.IsNullOrWhiteSpace(row.DisabledHint))
+                                        {
+                                            <p class="dc-muted" style="font-size: 0.85rem; margin: 8px 0 0;">@row.DisabledHint</p>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <a class="dc-btn dc-btn-primary dc-btn-sm dc-btn-block" href="/tonight/@row.Id">@row.ActionLabel</a>
+                                    }
+                                </div>
+                            </article>
                         }
                     </div>
-                </article>
+                </section>
             }
         </div>
     }
@@ -595,4 +669,6 @@
             };
         }
     }
+
+    private sealed record BrowseSection(string Title, string Subtitle, List<BrowseRow> Rows);
 }

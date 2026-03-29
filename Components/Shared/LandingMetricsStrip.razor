@@ -1,0 +1,22 @@
+<section class="dc-container" style="margin-top: 14px; margin-bottom: 8px;">
+    <div class="dc-grid dc-grid-3 dc-grid-tight dc-animate-in" style="margin-top: 0;">
+        <article class="dc-card dc-card-pad dc-card-premium dc-metric-card">
+            <div class="dc-metric-value">@PlansPostedThisWeek.ToString("N0")</div>
+            <div class="dc-metric-label">plans posted this week</div>
+        </article>
+        <article class="dc-card dc-card-pad dc-card-premium dc-metric-card">
+            <div class="dc-metric-value">@PeopleGoingOutTonight.ToString("N0")</div>
+            <div class="dc-metric-label">people going out tonight</div>
+        </article>
+        <article class="dc-card dc-card-pad dc-card-premium dc-metric-card">
+            <div class="dc-metric-value">@JoinRequestsSent.ToString("N0")</div>
+            <div class="dc-metric-label">join requests sent</div>
+        </article>
+    </div>
+</section>
+
+@code {
+    [Parameter] public int PlansPostedThisWeek { get; set; }
+    [Parameter] public int PeopleGoingOutTonight { get; set; }
+    [Parameter] public int JoinRequestsSent { get; set; }
+}

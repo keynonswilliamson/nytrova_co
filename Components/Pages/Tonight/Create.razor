@@ -11,19 +11,21 @@
           Robots="noindex, nofollow" />
 
 <div class="dc-container dc-section">
-    <div class="dc-kicker">Go out tonight</div>
-    <h1 class="dc-h1">Create your plan</h1>
-    <p class="dc-lead">A quick wizard—no forms, just clear steps and a lovely summary at the end.</p>
-    @if (usingLastChoices)
-    {
-        <p class="dc-muted" style="margin-top: 8px;">Using your last choices as a starting point.</p>
-    }
+    <div class="dc-page-hero">
+        <div class="dc-kicker">Create</div>
+        <h1 class="dc-h1">Launch a plan for tonight.</h1>
+        <p class="dc-lead">This wizard keeps things tight: clear vibe, clear expectations, and a post that gets quality requests fast.</p>
+        @if (usingLastChoices)
+        {
+            <p class="dc-muted" style="margin-top: 8px;">Loaded your recent preferences to help you post faster.</p>
+        }
+    </div>
 
     <TrustSafetyStrip CssClass="dc-trust-callout--compact">
         Plans on Nytrova are for <strong>public</strong> meetups—think restaurants, cafés, theaters, and other safe venues. Don’t share home addresses here; keep first meetings visible and easy to leave.
     </TrustSafetyStrip>
 
-    <div class="dc-card dc-card-pad dc-wizard-card" style="margin-top: 18px; max-width: 880px;">
+    <div class="dc-card dc-card-pad dc-wizard-card dc-page-surface" style="margin-top: 18px; max-width: 880px;">
         <div class="dc-wizard-steps" aria-label="Wizard steps">
             @for (var i = 1; i <= 5; i++)
             {

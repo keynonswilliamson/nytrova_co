@@ -11,11 +11,11 @@
           Robots="noindex, nofollow" />
 
 <div class="dc-container dc-section dc-dashboard-page">
-    <header class="dc-dashboard-hero">
+    <header class="dc-dashboard-hero dc-page-hero">
         <div class="dc-dashboard-hero-inner">
-            <div class="dc-kicker dc-dashboard-hero-kicker">Home</div>
+            <div class="dc-kicker dc-dashboard-hero-kicker">Command center</div>
             <h1 class="dc-h1 dc-dashboard-hero-title">Welcome back@(string.IsNullOrEmpty(dashboard?.Profile.FirstName) ? "" : $", {dashboard!.Profile.FirstName}")</h1>
-            <p class="dc-lead dc-dashboard-hero-lead">Live snapshot of your plans and requests. Every card shows status plus the fastest next move.</p>
+            <p class="dc-lead dc-dashboard-hero-lead">Everything happening around your plans in one place. Scan status, make decisions, and keep momentum tonight.</p>
             <div class="dc-dashboard-hero-actions dc-row">
                 <a class="dc-btn dc-btn-primary dc-btn-sm" href="/tonight/browse">Browse tonight</a>
                 <a class="dc-btn dc-btn-secondary dc-btn-sm" href="/tonight/create">Create a plan</a>
@@ -26,7 +26,7 @@
 
     @if (dashboard is not null && !dashboard.Profile.ProfileLaunchReady)
     {
-        <div class="dc-card dc-card-pad dc-profile-nudge" style="margin-top: 16px;">
+        <div class="dc-card dc-card-pad dc-profile-nudge dc-page-surface" style="margin-top: 16px;">
             <div class="dc-row" style="justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;">
                 <div>
                     <div class="dc-h3" style="margin-bottom: 6px;">Finish your profile (@dashboard.Profile.ProfileCompletionPercent%)</div>

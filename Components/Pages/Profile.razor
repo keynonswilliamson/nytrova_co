@@ -9,9 +9,11 @@
           Robots="noindex, nofollow" />
 
 <div class="dc-container dc-section dc-page-profile">
-    <div class="dc-kicker">Your profile</div>
-    <h1 class="dc-h1">Show up as yourself</h1>
-    <p class="dc-lead">A clear profile makes plan requests feel safer—people know your vibe before they say hello.</p>
+    <div class="dc-page-hero">
+        <div class="dc-kicker">Your profile</div>
+        <h1 class="dc-h1">Show up clearly. Get better requests.</h1>
+        <p class="dc-lead">A strong profile builds trust fast and improves who reaches out to your plans.</p>
+    </div>
 
     @if (loading)
     {
@@ -23,7 +25,7 @@
     }
     else
     {
-        <div class="dc-card dc-card-pad dc-card-premium dc-profile-meter-card">
+        <div class="dc-card dc-card-pad dc-card-premium dc-profile-meter-card dc-page-surface">
             <div class="dc-row" style="justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
                 <div>
                     <span class="dc-muted" style="font-weight: 700;">Profile completion</span>
@@ -42,7 +44,7 @@
             </TrustSafetyStrip>
         </div>
 
-        <div class="dc-card dc-card-pad dc-card-premium" style="margin-top: 18px;">
+        <div class="dc-card dc-card-pad dc-card-premium dc-page-surface" style="margin-top: 18px;">
             @if (!string.IsNullOrEmpty(statusMessage))
             {
                 <div class="dc-pill dc-pill-success" style="margin-bottom: 16px;">@statusMessage</div>

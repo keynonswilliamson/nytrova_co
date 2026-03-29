@@ -21,8 +21,9 @@
                     <Authorized>
                         <a href="/dashboard">Dashboard</a>
                         <a href="/tonight/browse">Browse tonight</a>
+                        <a class="dc-nav-cta" href="/tonight/create">Create plan</a>
                         <a href="/requests" class="dc-row" style="gap: 8px; align-items: center;">
-                            <span>Join requests</span>
+                            <span>Requests</span>
                             @if (pendingIncomingCount > 0)
                             {
                                 <span class="dc-pill" style="padding: 6px 10px; font-size: 0.8rem;">@pendingIncomingCount</span>
@@ -37,8 +38,8 @@
                         <LogoutChip />
                     </Authorized>
                     <NotAuthorized>
-                        <a href="/login">Log in</a>
-                        <a class="dc-btn dc-btn-primary dc-btn-sm" href="/register">Join</a>
+                        <a class="dc-nav-cta-secondary" href="/login">Log in</a>
+                        <a class="dc-nav-cta" href="/register">Join free</a>
                     </NotAuthorized>
                 </AuthorizeView>
             </nav>
@@ -60,7 +61,7 @@
                     <span class="nyt-brand-name nyt-brand-name--footer">Nytrova</span>
                 </a>
                 <p class="dc-muted dc-footer-tagline">
-                    Real plans, warm energy, and nights that feel human—never stiff or transactional.
+                    Real plans, social momentum, and nights that start now.
                 </p>
             </div>
             <div class="dc-footer-col">
